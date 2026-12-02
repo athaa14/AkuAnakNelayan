@@ -198,6 +198,7 @@ function renderSellerNavbar(active = "") {
         ["seller-dashboard", "Dasbor", "seller-dashboard.html"],
         ["seller-products", "Produk Saya", "seller-products.html"],
         ["seller-orders", "Transaksi", "seller-orders.html"],
+        ["seller-reports", "Laporan", "seller-reports.html"],
         ["seller-profile", "Profil Toko", "seller-profile.html"]
     ];
     const links = navItems.map(([key, label, href]) => `

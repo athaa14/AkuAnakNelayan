@@ -63,9 +63,67 @@ if (sellerReady && sellerShop) {
         `).join("");
         renderChart(days);
         renderLowStock();
+        renderTopProducts(periodOrders);
         renderRecentOrders();
         if (window.lucide) lucide.createIcons();
     }
+
+    function renderTopProducts(orders) {
+        const totals = new Map();
+        orders.forEach(order => {
+            sellerOrderItems(order).forEach(item => {
+                const productId = Number(item.productId);
+                const current = totals.get(productId) || { productId, name: item.name, quantity: 0, revenue: 0 };
+                current.quantity += Number(item.quantity || 0);
+                current.revenue += Number(item.subtotal || item.price * item.quantity);
+                totals.set(productId, current);
+            });
+        });
+        const rows = [...totals.values()].sort((a, b) => b.quantity - a.quantity).slice(0, 5);
+        const target = document.querySelector("#topProductsList");
+        target.innerHTML = rows.length ? rows.map((row, index) => {
+            const product = Store.get("products", DATA.products).find(entry => entry.id === row.productId);
+            const unit = product?.stockUnit || "kg";
+            return `<a class="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-teal-300 hover:bg-teal-50" href="seller-product-detail.html?id=${row.productId}">
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-xs font-extrabold text-teal-700">${index + 1}</span>
+                <span class="min-w-0 flex-1"><strong class="block truncate text-sm text-slate-900">${escapeHTML(row.name)}</strong><span class="text-xs text-slate-500">${row.quantity} ${escapeHTML(unit)} terjual</span></span>
+                <strong class="shrink-0 text-sm text-slate-900">${formatRupiah(row.revenue)}</strong>
+            </a>`;
+        }).join("") : `<p class="text-sm text-slate-500">Belum ada produk terjual pada periode ini.</p>`;
+    }
+
+    function exportSellerReport() {
+        const days = Number(rangeSelect.value);
+        const start = new Date();
+        start.setDate(start.getDate() - days + 1);
+        start.setHours(0, 0, 0, 0);
+        const rows = orders.filter(order => sellerOrderPaid(order) && new Date(order.createdAt) >= start);
+        if (!rows.length) {
+            toast("Tidak ada data penjualan pada periode ini", "alert-circle");
+            return;
+        }
+        const header = ["Nomor Pesanan", "Tanggal", "Pembeli", "Produk", "Item Terjual", "Nilai Toko", "Status"];
+        const lines = [header, ...rows.map(order => [
+            order.id,
+            new Date(order.createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }),
+            Store.get("users", DATA.users).find(user => user.id === order.userId)?.name || "Pembeli",
+            sellerOrderItems(order).map(item => `${escapeHTML(item.name)} × ${Number(item.quantity)}`).join("; "),
+            sellerOrderItems(order).reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+            sellerOrderSubtotal(order),
+            order.status
+        ])].map(columns => columns.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(","));
+        const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `laporan-penjualan-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+        toast("Laporan CSV diunduh");
+    }
+
+    const exportButton = document.querySelector("#exportSellerReport");
+    exportButton.addEventListener("click", exportSellerReport);
 
     function renderLowStock() {
         const target = document.querySelector("#lowStockList");
