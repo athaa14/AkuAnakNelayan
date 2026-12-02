@@ -43,9 +43,11 @@ Area admin dapat diakses setelah login melalui `admin-dashboard.html`. Akun admi
 - Detail produk, galeri dokumentasi, penjual, stok, dan ulasan
 - Keranjang, checkout, pengurangan stok, wishlist, profil, dan pesanan
 - Tracking status pesanan dengan alur yang terkontrol
-- Portal penjual untuk ringkasan penjualan, inventaris, transaksi, dan profil toko
+- Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan
 - Reset data dummy melalui admin atau profil pengguna
+- Laporan penjualan penjual dengan statistik periode, produk terlaris, tabel transaksi, dan ekspor CSV
+- Aksi stok cepat serta hapus produk yang belum pernah terjual pada portal penjual
 - Penyimpanan data di LocalStorage (termasuk `categories`, `siteContent`, dan `siteSettings`)
 - Validasi form, tombol tampilkan password, pencarian/filter, serta interaksi DOM dan event untuk tugas kuliah
 

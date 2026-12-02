@@ -1,8 +1,49 @@
 if (sellerReady && sellerShop) {
     const search = document.querySelector("#orderSearch");
     const filter = document.querySelector("#orderFilter");
+    const summary = document.querySelector("#orderStatusSummary");
     const rows = document.querySelector("#sellerOrderRows");
     const empty = document.querySelector("#ordersEmpty");
+
+    const statusOptions = [
+        "Belum Dibayar",
+        "Dikemas",
+        "Dikirim",
+        "Dalam Perjalanan",
+        "Selesai",
+        "Dibatalkan"
+    ];
+
+    function statusCount(status) {
+        return getSellerOrders().filter(order => order.status === status).length;
+    }
+
+    function renderStatusSummary() {
+        const total = getSellerOrders().length;
+        const chips = [["Semua", total, "bg-slate-100 text-slate-700"]];
+        statusOptions.forEach(status => {
+            const count = statusCount(status);
+            const color = status === "Dibatalkan"
+                ? "bg-rose-100 text-rose-700"
+                : status === "Belum Dibayar"
+                    ? "bg-amber-100 text-amber-800"
+                    : status === "Selesai"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-teal-50 text-teal-700";
+            chips.push([status, count, color]);
+        });
+        summary.innerHTML = chips.map(([status, count, color]) => `
+            <button type="button" class="inline-flex min-h-10 items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold transition ${filter.value === status ? "bg-teal-700 text-white border-teal-700" : "bg-white"} ${filter.value === status ? "" : color}" data-status-filter="${escapeHTML(status)}">
+                <span>${escapeHTML(status)}</span><span class="font-extrabold">${count}</span>
+            </button>
+        `).join("");
+        summary.querySelectorAll("[data-status-filter]").forEach(button => {
+            button.addEventListener("click", () => {
+                filter.value = button.dataset.statusFilter;
+                renderOrders();
+            });
+        });
+    }
 
     function renderOrders() {
         const query = search.value.trim().toLowerCase();
@@ -10,7 +51,8 @@ if (sellerReady && sellerShop) {
         const list = getSellerOrders().filter(order => {
             const buyer = users.find(user => user.id === order.userId);
             const matchesQuery = order.id.toLowerCase().includes(query) || (buyer?.name || "").toLowerCase().includes(query);
-            return matchesQuery && (filter.value === "Semua" || order.status === filter.value);
+            const matchesStatus = filter.value === "Semua" || order.status === filter.value;
+            return matchesQuery && matchesStatus;
         });
         empty.classList.toggle("hidden", list.length > 0);
         rows.closest("table").classList.toggle("hidden", list.length === 0);
@@ -29,7 +71,8 @@ if (sellerReady && sellerShop) {
         }).join("");
     }
 
-    // Input/change events keep the transaction list searchable and filterable.
+    // Status chips set the status filter and refresh the transaction list.
+    renderStatusSummary();
     search.addEventListener("input", renderOrders);
     filter.addEventListener("change", renderOrders);
     renderOrders();

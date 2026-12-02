@@ -10,6 +10,36 @@ if (sellerReady && sellerShop) {
         return ["Tersedia", "bg-teal-50 text-teal-700"];
     }
 
+    function productHasOrders(productId) {
+        return Store.get("orders", makeDummyOrders()).some(order => (order.products || []).some(item => Number(item.productId) === Number(productId)));
+    }
+
+    function quickRestock(productId) {
+        const products = Store.get("products", DATA.products);
+        const product = products.find(item => item.id === Number(productId) && item.sellerId === sellerShop.id);
+        if (!product) return toast("Produk tidak ditemukan", "alert-circle");
+        product.stock = Number(product.stock || 0) + 1;
+        product.isAvailable = product.stock > 0;
+        product.updatedAt = new Date().toISOString();
+        Store.set("products", products);
+        toast(`Stok ${escapeHTML(product.name)} ditambah 1 ${escapeHTML(product.stockUnit)}`);
+        renderProducts();
+    }
+
+    function deleteProduct(productId) {
+        const products = Store.get("products", DATA.products);
+        const product = products.find(item => item.id === Number(productId) && item.sellerId === sellerShop.id);
+        if (!product) return toast("Produk tidak ditemukan", "alert-circle");
+        if (productHasOrders(product.id)) {
+            toast("Produk sudah pernah terjual dan tidak dapat dihapus. Gunakan sembunyikan dari marketplace.", "alert-circle");
+            return;
+        }
+        if (!window.confirm(`Hapus produk "${product.name}" dari toko Anda?`)) return;
+        Store.set("products", products.filter(item => item.id !== Number(productId)));
+        toast("Produk berhasil dihapus");
+        renderProducts();
+    }
+
     function renderProducts() {
         const query = search.value.trim().toLowerCase();
         const products = getSellerProducts().filter(product => {
@@ -25,18 +55,27 @@ if (sellerReady && sellerShop) {
         table.innerHTML = products.map(product => {
             const [stockText, stockColor] = stockLabel(product);
             const publishLabel = product.isPublished === false ? "Disembunyikan" : "Aktif";
+            const deletable = !productHasOrders(product.id);
             return `<tr>
                 <td class="px-5 py-3"><a class="flex min-w-48 items-center gap-3" href="seller-product-detail.html?id=${product.id}"><img class="h-12 w-12 rounded-lg object-cover" src="${escapeHTML(product.image)}" alt=""><span><strong class="block text-sm text-slate-900">${escapeHTML(product.name)}</strong><span class="text-xs text-slate-500">${product.sold || 0} terjual</span></span></a></td>
                 <td class="px-5 py-3 text-slate-600">${escapeHTML(product.category)}</td>
                 <td class="whitespace-nowrap px-5 py-3 font-semibold text-slate-800">${formatRupiah(product.price)}<span class="ml-1 text-xs font-normal text-slate-500">/kg</span></td>
-                <td class="whitespace-nowrap px-5 py-3 text-slate-700">${Number(product.stock)} ${escapeHTML(product.stockUnit)}</td>
+                <td class="whitespace-nowrap px-5 py-3 text-slate-700">${Number(product.stock)} ${escapeHTML(product.stockUnit)}
+                    <button class="ml-2 font-bold text-teal-700 hover:text-teal-900" type="button" data-restock="${product.id}" title="Tambah stok 1 ${escapeHTML(product.stockUnit)}">+ Stok</button>
+                </td>
                 <td class="space-y-1 px-5 py-3"><span class="block w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ${product.isPublished === false ? "bg-slate-100 text-slate-600" : "bg-teal-50 text-teal-700"}">${publishLabel}</span><span class="block w-fit rounded-full px-2.5 py-1 text-[11px] font-bold ${stockColor}">${stockText}</span></td>
                 <td class="whitespace-nowrap px-5 py-3 text-slate-500">${formatDate(product.updatedAt || product.catchDate)}</td>
-                <td class="whitespace-nowrap px-5 py-3"><div class="flex items-center gap-3"><a class="font-bold text-teal-700 hover:text-teal-900" href="seller-product-form.html?id=${product.id}">Ubah</a><button class="font-semibold text-slate-500 hover:text-slate-900" type="button" data-toggle-publish="${product.id}">${product.isPublished === false ? "Tampilkan" : "Sembunyikan"}</button></div></td>
+                <td class="whitespace-nowrap px-5 py-3"><div class="flex items-center gap-3"><a class="font-bold text-teal-700 hover:text-teal-900" href="seller-product-form.html?id=${product.id}">Ubah</a><button class="font-semibold text-slate-500 hover:text-slate-900" type="button" data-toggle-publish="${product.id}">${product.isPublished === false ? "Tampilkan" : "Sembunyikan"}</button>${deletable ? `<button class="font-semibold text-rose-600 hover:text-rose-700" type="button" data-delete-product="${product.id}">Hapus</button>` : ""}</div></td>
             </tr>`;
         }).join("");
         table.querySelectorAll("[data-toggle-publish]").forEach(button => {
             button.addEventListener("click", () => togglePublication(Number(button.dataset.togglePublish)));
+        });
+        table.querySelectorAll("[data-restock]").forEach(button => {
+            button.addEventListener("click", () => quickRestock(Number(button.dataset.restock)));
+        });
+        table.querySelectorAll("[data-delete-product]").forEach(button => {
+            button.addEventListener("click", () => deleteProduct(Number(button.dataset.deleteProduct)));
         });
     }
 

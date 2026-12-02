@@ -16,7 +16,12 @@
                 <label class="text-xs font-bold text-slate-600">Kategori<select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="category" required><option value="">Pilih kategori</option><option>Ikan</option><option>Udang</option><option>Cumi-cumi</option><option>Kepiting</option><option>Kerang</option><option>Hasil Laut Lainnya</option></select></label>
                 <label class="text-xs font-bold text-slate-600">Harga per kg (Rp)<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="price" type="number" min="1" step="1" required></label>
                 <label class="text-xs font-bold text-slate-600">Stok<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="stock" type="number" min="0" step="0.1" required></label>
-                <label class="text-xs font-bold text-slate-600">Satuan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-normal" name="stockUnit" value="kg" readonly></label>
+                <label class="text-xs font-bold text-slate-600">Satuan
+                    <select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="stockUnit" required>
+                        <option value="kg">Kilogram (kg)</option>
+                        <option value="ton">Ton (satu ton = 1000 kg)</option>
+                    </select>
+                </label>
                 <label class="text-xs font-bold text-slate-600">Status kesegaran<select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="freshness" required><option>Sangat Segar</option><option>Segar</option><option>Perlu Segera Diolah</option></select></label>
                 <label class="text-xs font-bold text-slate-600">Tanggal tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchDate" type="date" required></label>
                 <label class="text-xs font-bold text-slate-600">Waktu tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchTime" type="time" required></label>

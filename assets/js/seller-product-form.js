@@ -69,7 +69,7 @@ if (sellerReady && sellerShop) {
                 category: String(data.get("category")),
                 price,
                 stock,
-                stockUnit: String(data.get("stockUnit")),
+                stockUnit: String(data.get("stockUnit")) || "kg",
                 freshness: String(data.get("freshness")),
                 catchDate: String(data.get("catchDate")),
                 catchTime: String(data.get("catchTime")),
