@@ -8,7 +8,7 @@ if (adminReady) {
         const page = content.pages[key] || DATA.siteContent.pages[key];
         pageFields.insertAdjacentHTML("beforeend", `
             <div class="rounded-xl border border-slate-200 p-4">
-                <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-heading text-base font-extrabold text-slate-900">${escapeHTML(page.title)}</h3><a class="text-xs font-bold text-teal-700 hover:text-teal-900" href="content.html?page=${key}" target="_blank" rel="noopener">Lihat halaman</a></div>
+                <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="font-heading text-base font-extrabold text-slate-900">${escapeHTML(page.title)}</h3><a class="text-xs font-bold text-teal-700 hover:text-teal-900" href="../pembeli/content.html?page=${key}" target="_blank" rel="noopener">Lihat halaman</a></div>
                 <label class="mt-3 block text-xs font-bold text-slate-600">Judul<input name="${key}Title" required value="${escapeHTML(page.title)}" class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800"></label>
                 <label class="mt-3 block text-xs font-bold text-slate-600">Isi<textarea name="${key}Body" required rows="4" class="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800">${escapeHTML(page.body)}</textarea></label>
             </div>

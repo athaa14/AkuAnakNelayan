@@ -52,6 +52,6 @@ const productNames=[
 DATA.products=productNames.map((item,i)=>{
   const id=i+1, category=item[1], base=[45000,85000,55000,62000,95000,28000,32000,78000,60000,26000][i%10];
   const catchLocation=["Perairan Pangandaran","Teluk Pangandaran","Samudra Hindia","Pelabuhan Madasari","Perairan Batu Karas"][i%5];
-  const image=`assets/images/products/${item[2]}`;
+  const image=`../assets/images/products/${item[2]}`;
   return {id,name:item[0],category,price:base+(i%4)*5000,stock:i%7===0?0:25+(i*13)%140,stockUnit:"kg",freshness:i%5===0?"Perlu Segera Diolah":i%3===0?"Segar":"Sangat Segar",catchDate:`2026-11-${String(24-(i%6)).padStart(2,"0")}`,catchTime:`${String(4+(i%4)).padStart(2,"0")}:${i%2?"30":"15"}`,catchLocation,description:`${item[0]} dipanen nelayan setempat dan disimpan menggunakan es sejak selesai ditangkap. Cocok untuk kebutuhan rumah tangga maupun usaha kuliner.`,sellerId:(i%6)+1,image,proofImages:[image],rating:(42+(i%7))/10,sold:20+(i*7)%180,isAvailable:i%7!==0};
 });

@@ -22,7 +22,7 @@ const Auth = {
     },
     requireLogin() {
         if (!this.current()) {
-            location.href = "login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         return true;
@@ -30,15 +30,15 @@ const Auth = {
     requireBuyer() {
         const current = this.current();
         if (!current) {
-            location.href = "login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role === "seller") {
-            location.href = "seller-dashboard.html";
+            location.href = "../seller/seller-dashboard.html";
             return false;
         }
         if (current.role === "admin") {
-            location.href = "admin-dashboard.html";
+            location.href = "../admin/admin-dashboard.html";
             return false;
         }
         return true;
@@ -46,11 +46,11 @@ const Auth = {
     requireAdmin() {
         const current = this.current();
         if (!current) {
-            location.href = "login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role !== "admin") {
-            location.href = current.role === "seller" ? "seller-dashboard.html" : "index.html";
+            location.href = current.role === "seller" ? "../seller/seller-dashboard.html" : "../pembeli/index.html";
             return false;
         }
         return true;
@@ -58,11 +58,11 @@ const Auth = {
     requireSeller() {
         const current = this.current();
         if (!current) {
-            location.href = "login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role !== "seller" || !this.currentSeller()) {
-            location.href = "index.html";
+            location.href = "../pembeli/index.html";
             return false;
         }
         return true;
@@ -150,6 +150,6 @@ const Auth = {
     },
     logout() {
         localStorage.removeItem("currentUser");
-        location.href = "index.html";
+        location.href = "../pembeli/index.html";
     }
 };

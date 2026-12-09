@@ -4,22 +4,22 @@ Marketplace hasil laut Pangandaran berbasis HTML, Tailwind CSS, dan JavaScript m
 
 ## Menjalankan
 
-Buka `index.html` langsung di browser modern, atau jalankan server lokal:
+Buka `pembeli/index.html` langsung di browser modern, atau jalankan server lokal dari root proyek:
 
 ```powershell
 python -m http.server 5500
 ```
 
-Kemudian buka `http://localhost:5500`.
+Kemudian buka `http://localhost:5500/pembeli/`.
 
 ## Akun Demo
 
 - Email: `andi@example.com`
 - Password: minimal 4 karakter, misalnya `1234`
 
-Akun baru dapat dibuat melalui `register.html` dan otomatis mendapat role Buyer. Untuk membuka formulir yang sama sebagai jalur pendaftaran penjual, pilih **Daftar sebagai Penjual**; formulir akan meminta nama dan deskripsi toko.
+Akun baru dapat dibuat melalui `pembeli/register.html` dan otomatis mendapat role Buyer. Untuk membuka formulir yang sama sebagai jalur pendaftaran penjual, pilih **Daftar sebagai Penjual**; formulir akan meminta nama dan deskripsi toko.
 
-Login menggunakan satu halaman dan mengarahkan Buyer ke marketplace, Seller ke dashboard penjual, serta Admin ke dashboard admin. Role Admin tidak dibuat melalui formulir register publik. Halaman `content.html` menampilkan Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, serta Kontak yang isinya dapat diubah dari area admin.
+Login menggunakan satu halaman dan mengarahkan Buyer ke marketplace, Seller ke dashboard penjual, serta Admin ke dashboard admin. Role Admin tidak dibuat melalui formulir register publik. Halaman `pembeli/content.html` menampilkan Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, serta Kontak yang isinya dapat diubah dari area admin.
 
 ### Akun Demo Penjual
 
@@ -35,7 +35,7 @@ Password tidak disimpan atau diverifikasi terhadap kredensial asli. Autentikasi 
 - Peran: Admin
 - Password simulasi: karakter apa pun dengan panjang minimal 4, misalnya `1234`
 
-Area admin dapat diakses setelah login melalui `admin-dashboard.html`. Akun admin tidak dapat dibuat dari `register.html`.
+Area admin dapat diakses setelah login melalui `admin/admin-dashboard.html`. Akun admin tidak dapat dibuat dari `pembeli/register.html`.
 
 ## Fitur
 
@@ -53,6 +53,6 @@ Area admin dapat diakses setelah login melalui `admin-dashboard.html`. Akun admi
 
 ## Struktur
 
-Struktur utama setiap halaman berada di file HTML di root proyek. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
+Halaman HTML dikelompokkan di folder `admin/`, `seller/`, dan `pembeli/` berdasarkan awalan nama file. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
 
 Foto produk tersimpan di `assets/images/products/`; sumber dan lisensinya dicatat di [CREDITS.md](assets/images/products/CREDITS.md).

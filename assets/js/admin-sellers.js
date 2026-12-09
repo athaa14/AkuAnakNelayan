@@ -29,7 +29,7 @@ if (adminReady) {
                 <td class="px-4 py-4 text-slate-700">${totalProducts}</td>
                 <td class="px-4 py-4 font-semibold text-amber-600">${Number(seller.rating) || 0}/5</td>
                 <td class="px-4 py-4"><span class="inline-flex rounded-full px-3 py-1 text-xs font-bold ${verified ? "bg-emerald-50 text-emerald-700" : "bg-amber-100 text-amber-800"}">${verified ? "Terverifikasi" : "Menunggu"}</span></td>
-                <td class="px-4 py-4"><div class="flex flex-wrap gap-2"><a class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="products.html?sellerId=${encodeURIComponent(seller.id)}">Lihat produk</a><button class="toggleVerify rounded-lg px-3 py-1.5 text-xs font-bold transition ${verified ? "border border-slate-200 text-slate-600 hover:bg-slate-50" : "bg-teal-700 text-white hover:bg-teal-800"}" data-id="${escapeHTML(String(seller.id))}">${verified ? "Batalkan" : "Verifikasi"}</button></div></td>
+                <td class="px-4 py-4"><div class="flex flex-wrap gap-2"><a class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/products.html?sellerId=${encodeURIComponent(seller.id)}">Lihat produk</a><button class="toggleVerify rounded-lg px-3 py-1.5 text-xs font-bold transition ${verified ? "border border-slate-200 text-slate-600 hover:bg-slate-50" : "bg-teal-700 text-white hover:bg-teal-800"}" data-id="${escapeHTML(String(seller.id))}">${verified ? "Batalkan" : "Verifikasi"}</button></div></td>
             </tr>`;
         }).join("");
         if (window.lucide) lucide.createIcons();

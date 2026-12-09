@@ -140,37 +140,37 @@ Website memiliki halaman-halaman berikut:
 
 | No. | Halaman         | File                |
 | --- | --------------- | ------------------- |
-| 1   | Beranda         | index.html          |
-| 2   | Daftar Produk   | products.html       |
-| 3   | Detail Produk   | product-detail.html |
-| 4   | Keranjang       | cart.html           |
-| 5   | Checkout        | checkout.html       |
-| 6   | Daftar Pesanan  | orders.html         |
-| 7   | Detail Pesanan  | order-detail.html   |
-| 8   | Favorit         | wishlist.html       |
-| 9   | Profil Pengguna | profile.html        |
-| 10  | Login           | login.html          |
-| 11  | Register        | register.html       |
-| 12  | Dashboard Penjual | seller-dashboard.html |
-| 13  | Produk Penjual | seller-products.html |
-| 14  | Detail Produk Penjual | seller-product-detail.html |
-| 15  | Form Produk | seller-product-form.html |
-| 16  | Transaksi Penjual | seller-orders.html |
-| 17  | Detail Transaksi Penjual | seller-order-detail.html |
-| 18  | Profil Toko | seller-profile.html |
-| 19  | Dashboard Admin | admin-dashboard.html |
-| 20  | Kelola Pengguna | admin-users.html |
-| 21  | Verifikasi Penjual | admin-sellers.html |
-| 22  | Moderasi Produk | admin-products.html |
-| 23  | Semua Transaksi | admin-orders.html |
-| 24  | Detail Transaksi Admin | admin-order-detail.html |
-| 25  | Moderasi Ulasan | admin-reviews.html |
-| 26  | Laporan Penjualan | admin-reports.html |
-| 27  | Kategori Produk | admin-categories.html |
-| 28  | Konten Website | admin-content.html |
-| 29  | Pengaturan Admin | admin-settings.html |
-| 30  | Halaman Informasi | content.html |
-| 31  | Pratinjau Produk Admin | admin-product-preview.html |
+| 1   | Beranda         | pembeli/index.html          |
+| 2   | Daftar Produk   | pembeli/products.html       |
+| 3   | Detail Produk   | pembeli/product-detail.html |
+| 4   | Keranjang       | pembeli/cart.html           |
+| 5   | Checkout        | pembeli/checkout.html       |
+| 6   | Daftar Pesanan  | pembeli/orders.html         |
+| 7   | Detail Pesanan  | pembeli/order-detail.html   |
+| 8   | Favorit         | pembeli/wishlist.html       |
+| 9   | Profil Pengguna | pembeli/profile.html        |
+| 10  | Login           | pembeli/login.html          |
+| 11  | Register        | pembeli/register.html       |
+| 12  | Dashboard Penjual | seller/seller-dashboard.html |
+| 13  | Produk Penjual | seller/seller-products.html |
+| 14  | Detail Produk Penjual | seller/seller-product-detail.html |
+| 15  | Form Produk | seller/seller-product-form.html |
+| 16  | Transaksi Penjual | seller/seller-orders.html |
+| 17  | Detail Transaksi Penjual | seller/seller-order-detail.html |
+| 18  | Profil Toko | seller/seller-profile.html |
+| 19  | Dashboard Admin | admin/admin-dashboard.html |
+| 20  | Kelola Pengguna | admin/admin-users.html |
+| 21  | Verifikasi Penjual | admin/admin-sellers.html |
+| 22  | Moderasi Produk | admin/admin-products.html |
+| 23  | Semua Transaksi | admin/admin-orders.html |
+| 24  | Detail Transaksi Admin | admin/admin-order-detail.html |
+| 25  | Moderasi Ulasan | admin/admin-reviews.html |
+| 26  | Laporan Penjualan | admin/admin-reports.html |
+| 27  | Kategori Produk | admin/admin-categories.html |
+| 28  | Konten Website | admin/admin-content.html |
+| 29  | Pengaturan Admin | admin/admin-settings.html |
+| 30  | Halaman Informasi | pembeli/content.html |
+| 31  | Pratinjau Produk Admin | admin/admin-product-preview.html |
 
 Login menggunakan satu halaman tanpa pilihan peran dan mengarahkan pengguna berdasarkan role akun: buyer ke beranda marketplace, seller ke dashboard penjual, dan admin ke dashboard admin. Register biasa otomatis membuat akun pembeli; tautan **Daftar sebagai Penjual** membuka formulir yang sama dengan tambahan informasi awal toko. Pendaftaran publik tidak dapat membuat akun admin. Halaman `content.html` menampilkan konten statis (Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, dan Kontak) yang dapat diubah dari area admin.
 
@@ -882,43 +882,16 @@ Fitur JavaScript yang wajib dibuat:
 
 ### **10. Struktur Folder dan File**
 
-Struktur proyek yang disarankan:
+Struktur folder halaman proyek:
 
 ```
 marketplace-hasil-laut/
-│
-├── index.html
-├── products.html
-├── product-detail.html
-├── cart.html
-├── checkout.html
-├── orders.html
-├── order-detail.html
-├── wishlist.html
-├── profile.html
-├── login.html
-├── register.html
-├── seller-dashboard.html
-├── seller-products.html
-├── seller-product-detail.html
-├── seller-product-form.html
-├── seller-orders.html
-├── seller-order-detail.html
-├── seller-profile.html
-├── admin-dashboard.html
-├── admin-users.html
-├── admin-sellers.html
-├── admin-products.html
-├── admin-product-preview.html
-├── admin-orders.html
-├── admin-order-detail.html
-├── admin-reviews.html
-├── admin-reports.html
-├── admin-categories.html
-├── admin-content.html
-├── admin-settings.html
-├── content.html
-│
+├── admin/
+│   └── seluruh halaman dengan awalan admin-
+├── seller/
+│   └── seluruh halaman dengan awalan seller-
+├── pembeli/
+│   └── halaman tanpa awalan admin- atau seller-
 ├── assets/
 │   ├── css/
 │   │   ├── style.css

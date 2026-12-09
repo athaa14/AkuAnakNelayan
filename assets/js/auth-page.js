@@ -76,7 +76,7 @@ authForm.addEventListener("submit", event => {
             authError.textContent = result.error;
             return;
         }
-        location.href = result.user.role === "seller" ? "seller-dashboard.html" : "profile.html";
+        location.href = result.user.role === "seller" ? "../seller/seller-dashboard.html" : "../pembeli/profile.html";
         return;
     }
     const user = Auth.login(data.email, data.password);
@@ -84,5 +84,5 @@ authForm.addEventListener("submit", event => {
         authError.textContent = "Email atau password tidak valid.";
         return;
     }
-    location.href = user.role === "seller" ? "seller-dashboard.html" : user.role === "admin" ? "admin-dashboard.html" : "index.html";
+    location.href = user.role === "seller" ? "../seller/seller-dashboard.html" : user.role === "admin" ? "../admin/admin-dashboard.html" : "../pembeli/index.html";
 });
