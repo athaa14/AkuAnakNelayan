@@ -53,10 +53,6 @@ Area admin dapat diakses setelah login melalui `admin-dashboard.html`. Akun admi
 
 ## Struktur
 
-<<<<<<< HEAD
 Struktur utama setiap halaman berada di file HTML di root proyek. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
 
 Foto produk tersimpan di `assets/images/products/`; sumber dan lisensinya dicatat di [CREDITS.md](assets/images/products/CREDITS.md).
-=======
-Struktur utama setiap halaman berada di file HTML di root proyek, termasuk halaman admin (`admin-dashboard.html`, `admin-users.html`, `admin-sellers.html`, `admin-products.html`, `admin-product-preview.html`, `admin-orders.html`, `admin-order-detail.html`, `admin-reviews.html`, `admin-reports.html`, `admin-categories.html`, `admin-content.html`, `admin-settings.html`) dan `content.html`. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Logika area admin berada di `assets/js/admin-*.js`; halaman informasi publik memakai `assets/js/content.js`. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
->>>>>>> 9c83665e3581c4c668d814b664eed27dcbf4cd91
