@@ -3,6 +3,15 @@ const Store={
   set(key,value){localStorage.setItem(key,JSON.stringify(value))},
   init(){
     if(!localStorage.getItem("products") || !localStorage.getItem("orders")) this.reset(false);
+    const products=this.get("products",DATA.products);
+    let updated=false;
+    const refreshed=products.map(product=>{
+      const current=DATA.products.find(item=>item.id===product.id);
+      if(!current || (product.image===current.image && JSON.stringify(product.proofImages)===JSON.stringify(current.proofImages)))return product;
+      updated=true;
+      return {...product,image:current.image,proofImages:current.proofImages};
+    });
+    if(updated)this.set("products",refreshed);
   },
   reset(confirmReset=true){
     if(confirmReset&&!window.confirm("Reset semua data ke data awal?"))return;

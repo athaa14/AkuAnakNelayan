@@ -20,16 +20,15 @@ const DATA = {
 };
 
 const productNames=[
-["Ikan Tuna","Ikan","tuna"],["Udang Windu","Udang","shrimp"],["Cumi-Cumi Segar","Cumi-cumi","squid"],["Ikan Kakap Merah","Ikan","snapper"],["Kepiting Soka","Kepiting","crab"],["Kerang Hijau","Kerang","mussels"],
-["Ikan Tongkol","Ikan","mackerel"],["Udang Vaname","Udang","shrimp"],["Cumi-Cumi Jumbo","Cumi-cumi","squid"],["Ikan Kembung","Ikan","fish"],["Rajungan Segar","Kepiting","crab"],["Kerang Dara","Kerang","shellfish"],
-["Ikan Baronang","Ikan","fish"],["Udang Jerbung","Udang","shrimp"],["Ikan Bawal","Ikan","fish"],["Cumi-Cumi Putih","Cumi-cumi","squid"],["Kepiting Bakau","Kepiting","crab"],["Kerang Tahu","Kerang","shellfish"],
-["Ikan Tenggiri","Ikan","fish"],["Udang Putih","Udang","shrimp"],["Ikan Layur","Ikan","fish"],["Cumi-Cumi Kering","Hasil Laut Lainnya","dried fish"],["Lobster Air Laut","Hasil Laut Lainnya","lobster"],["Ikan Salem","Ikan","fish"],
-["Ikan Nila Laut","Ikan","fish"],["Udang Dogol","Udang","shrimp"],["Sotong Segar","Cumi-cumi","squid"],["Ikan Marlin","Ikan","fish"],["Kerang Batik","Kerang","shellfish"],["Teri Segar","Hasil Laut Lainnya","anchovy"]
+["Ikan Tuna","Ikan","tuna.jpg"],["Udang Windu","Udang","tiger-shrimp.jpg"],["Cumi-Cumi Segar","Cumi-cumi","squid-catch.jpg"],["Ikan Kakap Merah","Ikan","red-snapper.jpg"],["Kepiting Soka","Kepiting","blue-swimmer-crab.jpg"],["Kerang Hijau","Kerang","green-mussel.jpg"],
+["Ikan Tongkol","Ikan","skipjack.jpg"],["Udang Vaname","Udang","whiteleg-shrimp.jpg"],["Cumi-Cumi Jumbo","Cumi-cumi","squid-catch.jpg"],["Ikan Kembung","Ikan","indian-mackerel.jpg"],["Rajungan Segar","Kepiting","blue-swimmer-crab.jpg"],["Kerang Dara","Kerang","blood-cockle.jpg"],
+["Ikan Baronang","Ikan","rabbitfish.jpg"],["Udang Jerbung","Udang","banana-prawn.jpg"],["Ikan Bawal","Ikan","pomfret.jpg"],["Cumi-Cumi Putih","Cumi-cumi","squid-catch.jpg"],["Kepiting Bakau","Kepiting","mud-crab.jpg"],["Kerang Tahu","Kerang","green-mussel.jpg"],
+["Ikan Tenggiri","Ikan","spanish-mackerel.jpg"],["Udang Putih","Udang","white-shrimp.jpg"],["Ikan Layur","Ikan","ribbonfish.jpg"],["Cumi-Cumi Kering","Hasil Laut Lainnya","dried-squid.jpg"],["Lobster Air Laut","Hasil Laut Lainnya","lobster.jpg"],["Ikan Salem","Ikan","pacific-saury.jpg"],
+["Ikan Nila Laut","Ikan","tilapia.jpg"],["Udang Dogol","Udang","dogol-shrimp.jpg"],["Sotong Segar","Cumi-cumi","cuttlefish.jpg"],["Ikan Marlin","Ikan","marlin.jpg"],["Kerang Batik","Kerang","blood-cockle.jpg"],["Teri Segar","Hasil Laut Lainnya","anchovy.jpg"]
 ];
-const photoIds=["photo-1534043464124-3be32fe000c9","photo-1559737558-2f5a35f4523b","photo-1565680018434-b513d5e5fd47","photo-1498656868944-5d0dc0e9b2ac","photo-1559827260-dc66d52bef19","photo-1558790149-1b5a3e0b4eb5"];
 DATA.products=productNames.map((item,i)=>{
   const id=i+1, category=item[1], base=[45000,85000,55000,62000,95000,28000,32000,78000,60000,26000][i%10];
   const catchLocation=["Perairan Pangandaran","Teluk Pangandaran","Samudra Hindia","Pelabuhan Madasari","Perairan Batu Karas"][i%5];
-  const photo=photoIds[i%photoIds.length];
-  return {id,name:item[0],category,price:base+(i%4)*5000,stock:i%7===0?0:25+(i*13)%140,stockUnit:"kg",freshness:i%5===0?"Perlu Segera Diolah":i%3===0?"Segar":"Sangat Segar",catchDate:`2026-11-${String(24-(i%6)).padStart(2,"0")}`,catchTime:`${String(4+(i%4)).padStart(2,"0")}:${i%2?"30":"15"}`,catchLocation,description:`${item[0]} dipanen nelayan setempat dan disimpan menggunakan es sejak selesai ditangkap. Cocok untuk kebutuhan rumah tangga maupun usaha kuliner.`,sellerId:(i%6)+1,image:`https://images.unsplash.com/${photo}?auto=format&fit=crop&w=900&q=82`,proofImages:["https://images.unsplash.com/photo-1534043464124-3be32fe000c9?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=700&q=80","https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?auto=format&fit=crop&w=700&q=80"],rating:(42+(i%7))/10,sold:20+(i*7)%180,isAvailable:i%7!==0};
+  const image=`assets/images/products/${item[2]}`;
+  return {id,name:item[0],category,price:base+(i%4)*5000,stock:i%7===0?0:25+(i*13)%140,stockUnit:"kg",freshness:i%5===0?"Perlu Segera Diolah":i%3===0?"Segar":"Sangat Segar",catchDate:`2026-11-${String(24-(i%6)).padStart(2,"0")}`,catchTime:`${String(4+(i%4)).padStart(2,"0")}:${i%2?"30":"15"}`,catchLocation,description:`${item[0]} dipanen nelayan setempat dan disimpan menggunakan es sejak selesai ditangkap. Cocok untuk kebutuhan rumah tangga maupun usaha kuliner.`,sellerId:(i%6)+1,image,proofImages:[image],rating:(42+(i%7))/10,sold:20+(i*7)%180,isAvailable:i%7!==0};
 });

@@ -30,3 +30,5 @@ Akun baru juga dapat dibuat melalui halaman daftar.
 ## Struktur
 
 Struktur utama setiap halaman berada di file HTML di root proyek. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
+
+Foto produk tersimpan di `assets/images/products/`; sumber dan lisensinya dicatat di [CREDITS.md](assets/images/products/CREDITS.md).

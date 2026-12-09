@@ -11,7 +11,7 @@ if (!product) {
     const soldOut = product.stock <= 0;
     const isWishlisted = wishlistIds().includes(product.id);
     const reviews = Store.get("reviews", DATA.reviews).filter(review => review.productId === product.id);
-    const gallery = [product.image, ...product.proofImages];
+    const gallery = [...new Set([product.image, ...product.proofImages])];
     const mainImage = document.querySelector("#mainDetailImage");
     const quantity = document.querySelector("#buyQty");
     const buyButton = document.querySelector("#buyNow");
