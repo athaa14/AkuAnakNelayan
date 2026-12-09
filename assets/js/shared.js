@@ -239,43 +239,121 @@ function statusBadge(status) {
 function renderAdminNavbar(active = "") {
     const admin = Auth.current();
     const navItems = [
-        ["admin-dashboard", "Dasbor", "../admin/admin-dashboard.html"],
-        ["admin-users", "Pengguna", "../admin/admin-users.html"],
-        ["admin-sellers", "Penjual", "../admin/admin-sellers.html"],
-        ["admin-products", "Produk", "../admin/admin-products.html"],
-        ["admin-orders", "Transaksi", "../admin/admin-orders.html"],
-        ["admin-reviews", "Ulasan", "../admin/admin-reviews.html"],
-        ["admin-reports", "Laporan", "../admin/admin-reports.html"],
-        ["admin-categories", "Kategori", "../admin/admin-categories.html"],
-        ["admin-content", "Konten", "../admin/admin-content.html"],
-        ["admin-settings", "Pengaturan", "../admin/admin-settings.html"]
+        ["admin-dashboard", "Dasbor", "../admin/admin-dashboard.html", "layout-dashboard"],
+        ["admin-users", "Pengguna", "../admin/admin-users.html", "users"],
+        ["admin-sellers", "Penjual", "../admin/admin-sellers.html", "store"],
+        ["admin-products", "Produk", "../admin/admin-products.html", "package"],
+        ["admin-orders", "Transaksi", "../admin/admin-orders.html", "receipt-text"],
+        ["admin-reviews", "Ulasan", "../admin/admin-reviews.html", "star"],
+        ["admin-reports", "Laporan", "../admin/admin-reports.html", "chart-column"],
+        ["admin-categories", "Kategori", "../admin/admin-categories.html", "tags"],
+        ["admin-content", "Konten", "../admin/admin-content.html", "file-text"],
+        ["admin-settings", "Pengaturan", "../admin/admin-settings.html", "settings"]
     ];
-    const links = navItems.map(([key, label, href]) => `
-        <a class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${key === active ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}" href="${href}">${label}</a>
+    const links = navItems.map(([key, label, href, iconName]) => `
+        <a class="admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${key === active ? "bg-teal-50 text-teal-800 ring-1 ring-teal-100" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}" href="${href}">
+            ${icon(iconName, 18)}
+            <span>${label}</span>
+        </a>
     `).join("");
+
+    document.body.classList.add("admin-layout");
+
     document.body.insertAdjacentHTML("afterbegin", `
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
-            <div class="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+            <div class="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+                <button id="adminSidebarToggle" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700 lg:hidden" aria-label="Buka menu admin" aria-expanded="false" aria-controls="adminSidebar">
+                    ${icon("menu", 20)}
+                </button>
                 <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../admin/admin-dashboard.html">
                     <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white">${icon("waves", 23)}</span>
                     <span class="font-heading text-base font-extrabold leading-tight">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
                 </a>
-                <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
-                <div class="ml-auto flex items-center gap-2 md:order-3">
-                    <span class="hidden max-w-40 truncate text-right text-xs font-semibold text-slate-600 lg:block">${escapeHTML(admin?.name || "Administrator")}</span>
+                <div class="ml-auto flex items-center gap-2">
+                    <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 sm:block">${escapeHTML(admin?.name || "Administrator")}</span>
                     <a class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="adminLogout">Keluar</button>
                 </div>
             </div>
         </header>
+        <div id="adminShell" class="flex w-full flex-1">
+            <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-slate-200 bg-white px-4 pb-6 pt-24 shadow-xl lg:sticky lg:top-[73px] lg:block lg:h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:px-4 lg:py-5 lg:shadow-none">
+                <div class="mb-4 flex items-center justify-between px-1 lg:hidden">
+                    <p class="text-xs font-bold uppercase tracking-[.16em] text-slate-400">Navigasi admin</p>
+                    <button id="adminSidebarClose" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-500" aria-label="Tutup menu">${icon("x", 18)}</button>
+                </div>
+                <div class="mb-5 hidden px-2 lg:block">
+                    <p class="text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">Menu admin</p>
+                    <p class="mt-2 text-sm font-semibold text-slate-800">${escapeHTML(admin?.name || "Administrator")}</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Kelola marketplace</p>
+                </div>
+                <nav class="grid gap-1">${links}</nav>
+            </aside>
+            <div id="adminSidebarOverlay" class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
+            <div id="adminMainSlot" class="min-w-0 flex-1 px-4 pb-8 sm:px-6 lg:px-8"></div>
+        </div>
     `);
+
+    const main = document.querySelector("main");
+    const slot = document.querySelector("#adminMainSlot");
+    if (main && slot) {
+        main.className = main.className
+            .replace(/\bmx-auto\b/g, "")
+            .replace(/\bmax-w-[^\s]+/g, "")
+            .replace(/\bpx-4\b/g, "")
+            .replace(/\bsm:px-6\b/g, "")
+            .replace(/\blg:px-8\b/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        main.classList.add("w-full", "min-w-0");
+        slot.appendChild(main);
+    }
+
+    const sidebar = document.querySelector("#adminSidebar");
+    const overlay = document.querySelector("#adminSidebarOverlay");
+    const toggle = document.querySelector("#adminSidebarToggle");
+    const closeSidebar = () => {
+        sidebar?.classList.add("hidden");
+        overlay?.classList.add("hidden");
+        toggle?.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("overflow-hidden");
+    };
+    const openSidebar = () => {
+        sidebar?.classList.remove("hidden");
+        overlay?.classList.remove("hidden");
+        toggle?.setAttribute("aria-expanded", "true");
+        document.body.classList.add("overflow-hidden");
+    };
+
+    toggle?.addEventListener("click", () => {
+        const isOpen = toggle.getAttribute("aria-expanded") === "true";
+        if (isOpen) closeSidebar();
+        else openSidebar();
+    });
+    document.querySelector("#adminSidebarClose")?.addEventListener("click", closeSidebar);
+    overlay?.addEventListener("click", closeSidebar);
+    sidebar?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+        if (window.innerWidth < 1024) closeSidebar();
+    }));
+    window.addEventListener("resize", () => {
+        if (window.innerWidth >= 1024) {
+            overlay?.classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+            toggle?.setAttribute("aria-expanded", "false");
+            sidebar?.classList.remove("hidden");
+        } else if (toggle?.getAttribute("aria-expanded") !== "true") {
+            sidebar?.classList.add("hidden");
+        }
+    });
+
     document.querySelector("#adminLogout").addEventListener("click", () => Auth.logout());
     if (window.lucide) lucide.createIcons();
 }
 
 function renderFooter() {
-    document.body.insertAdjacentHTML("beforeend", `
-        <footer class="mt-16 bg-slate-900 text-white">
+    const adminLayout = document.body.classList.contains("admin-layout");
+    const footerHTML = `
+        <footer class="mt-16 bg-slate-900 text-white ${adminLayout ? "w-full" : ""}">
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
                 <div>
                     <a class="flex items-center gap-3 font-heading text-lg font-extrabold" href="../pembeli/index.html">
@@ -290,7 +368,8 @@ function renderFooter() {
             </div>
             <div class="border-t border-white/10 py-4 text-center text-xs text-slate-400">&copy; 2026 AkuAnakNelayan. Semua hak dilindungi.</div>
         </footer>
-    `);
+    `;
+    document.body.insertAdjacentHTML("beforeend", footerHTML);
     if (window.lucide) lucide.createIcons();
 }
 
