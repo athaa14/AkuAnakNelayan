@@ -18,6 +18,7 @@ function sellerOrderSubtotal(order) {
 }
 
 function sellerOrderPaid(order) {
+    if (order.paymentStatus) return order.paymentStatus === "Dibayar" && order.status !== "Dibatalkan";
     return order.status !== "Belum Dibayar" && order.status !== "Dibatalkan";
 }
 

@@ -5,9 +5,9 @@ const DATA = {
     heroEyebrow: "Langsung dari nelayan Pangandaran",
     heroTitle: "Hasil laut segar, langsung dari sumbernya.",
     heroDescription: "Temukan tangkapan harian dengan informasi stok, kesegaran, dan dokumentasi penangkapan yang jelas.",
-    heroImage: "https://images.unsplash.com/photo-1534043464124-3be32fe000c9?auto=format&fit=crop&w=1400&q=85",
+    heroImage: "../assets/images/products/pantai.jpg",
     pages: {
-      help: { title: "Bantuan", body: "Cari produk, baca detail stok dan dokumentasi tangkapan, lalu tambahkan ke keranjang. Checkout adalah simulasi: tidak ada pembayaran uang sungguhan.\n\nSetelah pesanan dibuat, admin dapat mengonfirmasi pembayaran simulasi dan penjual memproses pesanan sesuai alur status." },
+      help: { title: "Bantuan", body: "Cari produk, baca detail stok dan dokumentasi tangkapan, lalu tambahkan ke keranjang. Transfer bank dan e-wallet menggunakan pembayaran simulasi, bukan transaksi uang sungguhan. Pesanan COD dibayar kepada kurir saat diterima.\n\nSetelah pembayaran simulasi dikonfirmasi, pesanan diproses oleh penjual sesuai alur status." },
       about: { title: "Tentang Kami", body: "AkuAnakNelayan adalah marketplace hasil laut Pangandaran yang menghubungkan nelayan dengan konsumen. Kami menampilkan informasi stok, kesegaran, waktu tangkapan, dan dokumentasi dari penjual.\n\nProyek ini menggunakan data dummy dan berjalan sepenuhnya di browser melalui LocalStorage." },
       privacy: { title: "Kebijakan Privasi", body: "Data akun, produk, dan pesanan disimpan hanya di LocalStorage browser Anda sebagai simulasi. Kami tidak mengirimkan data ke server dan tidak menyimpan password asli.\n\nReset data dapat dilakukan melalui halaman pengaturan admin atau profil pengguna." },
       terms: { title: "Syarat dan Ketentuan", body: "Seluruh transaksi di website ini adalah simulasi untuk keperluan demonstrasi. Tidak ada pembayaran, pengiriman, atau jaminan produk yang sesungguhnya.\n\nDokumentasi hasil tangkapan berasal dari penjual dan belum diverifikasi secara independen." },

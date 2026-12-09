@@ -171,6 +171,7 @@ Website memiliki halaman-halaman berikut:
 | 29  | Pengaturan Admin | admin/admin-settings.html |
 | 30  | Halaman Informasi | pembeli/content.html |
 | 31  | Pratinjau Produk Admin | admin/admin-product-preview.html |
+| 32  | Pembayaran      | pembeli/payment.html        |
 
 Login menggunakan satu halaman tanpa pilihan peran dan mengarahkan pengguna berdasarkan role akun: buyer ke beranda marketplace, seller ke dashboard penjual, dan admin ke dashboard admin. Register biasa otomatis membuat akun pembeli; tautan **Daftar sebagai Penjual** membuka formulir yang sama dengan tambahan informasi awal toko. Pendaftaran publik tidak dapat membuat akun admin. Halaman `content.html` menampilkan konten statis (Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, dan Kontak) yang dapat diubah dari area admin.
 
@@ -425,11 +426,12 @@ Ketika pembeli melakukan konfirmasi:
 
 1. Sistem memvalidasi data.
 2. Sistem mengelompokkan item keranjang berdasarkan toko dan membuat satu transaksi/ID pesanan per toko.
-3. Setiap transaksi disimpan ke LocalStorage dengan status awal Belum Dibayar.
+3. Transfer Bank dan E-Wallet membuat transaksi berstatus Belum Dibayar, lalu mengarahkan pembeli ke halaman pembayaran simulasi.
 4. Biaya pengiriman dihitung per transaksi/toko.
-5. Pembeli diarahkan ke halaman detail transaksi pertama dan dapat melihat transaksi lain yang terbentuk.
+5. Setelah pembeli mengonfirmasi pembayaran simulasi, pesanan menjadi Dikemas dan pembeli mendapat kode struk serta nominal pembayaran.
+6. COD langsung membuat pesanan berstatus Dikemas dan mengarahkan pembeli ke detail pesanan dengan kode struk serta nominal yang dibayar saat barang diterima.
 
-Catatan: Tidak ada pembayaran uang sungguhan atau integrasi payment gateway.
+Catatan: Tidak ada pembayaran uang sungguhan atau integrasi payment gateway. COD baru dicatat lunas saat pesanan selesai diterima.
 
 #### **7.6 Halaman Daftar Pesanan**
 
@@ -660,7 +662,7 @@ Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual
 
 - Administrator melihat seluruh pesanan dengan pencarian nomor/pembeli, filter toko, dan filter status.
 - Detail transaksi menampilkan item snapshot, pembeli, toko, alamat, metode pembayaran, catatan, dan riwayat status.
-- Administrator dapat mengonfirmasi pembayaran (`Belum Dibayar` → `Dikemas`) dan membatalkan pesanan sebelum status `Selesai`.
+- Pembayaran checkout baru dikonfirmasi pembeli melalui halaman pembayaran simulasi; administrator dapat membatalkan pesanan sebelum status `Selesai`.
 - Pembatalan mencatat riwayat dan mengembalikan stok sekali saja menggunakan penanda `stockRestored`; status tidak boleh melompati alur.
 
 ##### **7.13.6 Laporan, Kategori, dan Konten**

@@ -32,6 +32,11 @@
                 <div class="mt-3 flex justify-between text-sm"><span class="text-slate-500">Pengiriman</span><strong id="orderShipping"></strong></div>
                 <div class="mt-4 flex justify-between border-t border-slate-200 pt-4 text-lg font-extrabold text-slate-900"><span>Total</span><span id="orderTotal"></span></div>
                 <div class="mt-4 border-t border-slate-100 pt-4 text-sm leading-6 text-slate-600"><strong class="text-slate-900">Alamat</strong><br><span id="orderAddress"></span><br><br><strong class="text-slate-900">Pembayaran</strong><br><span id="orderPayment"></span></div>
+                <div id="orderReceipt" class="mt-4 hidden rounded-xl border border-teal-100 bg-teal-50 p-4 text-sm">
+                    <div class="flex justify-between gap-3"><strong class="text-teal-900">Kode struk</strong><span id="orderReceiptCode" class="font-bold text-teal-900"></span></div>
+                    <div class="mt-2 flex justify-between gap-3"><strong id="orderReceiptAmountLabel" class="text-teal-900"></strong><span id="orderReceiptAmount" class="font-extrabold text-teal-900"></span></div>
+                    <p id="orderReceiptMessage" class="mt-2 text-xs leading-5 text-teal-900"></p>
+                </div>
                 <div class="mt-5 grid gap-2" id="orderActions"></div>
             </aside>
         </section>

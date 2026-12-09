@@ -18,6 +18,7 @@ if (sellerReady && sellerShop) {
         const historyLabels = {
             "Pesanan dibuat": "Pesanan dibuat",
             "Pembayaran dikonfirmasi": "Pembayaran dikonfirmasi",
+            "Pembayaran COD diterima": "Pembayaran COD diterima",
             "Pesanan dikemas": "Pesanan dikemas",
             "Pesanan dikirim": "Pesanan dikirim",
             "Pesanan dalam perjalanan": "Pesanan dalam perjalanan",
@@ -49,7 +50,10 @@ if (sellerReady && sellerShop) {
             if (order.status === "Belum Dibayar") {
                 actions.innerHTML = `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pesanan belum dibayar. Pesanan dapat diproses setelah pembayaran dikonfirmasi.</p>`;
             } else if (sellerCanAdvance(order)) {
-                actions.innerHTML = `<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`;
+                const codNote = order.paymentMethod === "COD" && order.paymentStatus !== "Dibayar"
+                    ? `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Tagihan COD dibayar pembeli kepada kurir saat pesanan diterima.</p>`
+                    : "";
+                actions.innerHTML = `${codNote}<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`;
             } else if (order.status === "Selesai") {
                 actions.innerHTML = `<p class="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Pesanan selesai.</p>`;
             } else {
@@ -62,9 +66,25 @@ if (sellerReady && sellerShop) {
         function advanceStatus() {
             const next = nextStatus[order.status];
             if (!next || !sellerCanAdvance(order)) return;
-            order.status = next;
+            const time = new Date().toISOString();
             const eventName = next === "Dalam Perjalanan" ? "Pesanan dalam perjalanan" : `Pesanan ${next.toLowerCase()}`;
-            order.history = [...(order.history || []), { status: eventName, time: new Date().toISOString() }];
+            order.status = next;
+            order.history = [...(order.history || [])];
+            if (next === "Selesai" && order.paymentMethod === "COD" && order.paymentStatus !== "Dibayar") {
+                order.paymentStatus = "Dibayar";
+                order.paidAt = time;
+                order.history.push({ status: "Pembayaran COD diterima", time });
+                if (!order.soldCounted) {
+                    const products = Store.get("products", DATA.products);
+                    order.products.forEach(item => {
+                        const product = products.find(entry => entry.id === Number(item.productId));
+                        if (product) product.sold = Number(product.sold || 0) + Number(item.quantity || 0);
+                    });
+                    Store.set("products", products);
+                    order.soldCounted = true;
+                }
+            }
+            order.history.push({ status: eventName, time });
             saveSellerOrder(order);
             renderDetail();
         }

@@ -50,7 +50,10 @@ if (sellerReady && sellerShop) {
         start.setHours(0, 0, 0, 0);
         const periodOrders = orders.filter(order => new Date(order.createdAt) >= start && sellerOrderPaid(order));
         const revenue = periodOrders.reduce((sum, order) => sum + sellerOrderSubtotal(order), 0);
-        const activeOrders = orders.filter(order => sellerOrderPaid(order) && !["Selesai", "Dibatalkan"].includes(order.status)).length;
+        const activeOrders = orders.filter(order =>
+            !["Selesai", "Dibatalkan"].includes(order.status) &&
+            (sellerOrderPaid(order) || order.paymentMethod === "COD")
+        ).length;
         const activeProducts = products.filter(product => product.isPublished !== false).length;
         const cards = [
             ["Omzet periode ini", formatRupiah(revenue), "wallet"],

@@ -12,6 +12,8 @@ python -m http.server 5500
 
 Kemudian buka `http://localhost:5500/pembeli/`.
 
+Untuk pengujian lokal, pengecekan sesi login dilewati otomatis saat halaman dibuka melalui `file://` atau `localhost`. Halaman pembeli, penjual, dan admin memakai akun demo sesuai foldernya; pada host selain lokal, pengecekan login tetap aktif.
+
 ## Akun Demo
 
 - Email: `andi@example.com`
@@ -42,6 +44,7 @@ Area admin dapat diakses setelah login melalui `admin/admin-dashboard.html`. Aku
 - Pencarian, filter kategori/lokasi/kesegaran, dan pengurutan produk
 - Detail produk, galeri dokumentasi, penjual, stok, dan ulasan
 - Keranjang, checkout, pengurangan stok, wishlist, profil, dan pesanan
+- Pembayaran transfer bank/e-wallet yang disimulasikan dengan kode struk; COD menampilkan tagihan pada detail pesanan
 - Tracking status pesanan dengan alur yang terkontrol
 - Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan

@@ -38,7 +38,8 @@ if (adminReady) {
                 <li class="flex gap-3 rounded-lg bg-slate-50 px-4 py-3"><span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-teal-700"></span><div><strong class="block text-sm text-slate-900">${escapeHTML(entry.status)}</strong><span class="text-xs text-slate-500">${new Date(entry.time).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}</span></div></li>
             `).join("") || `<li class="text-sm text-slate-500">Belum ada riwayat status.</li>`;
 
-            confirmButton.disabled = order.status !== "Belum Dibayar";
+            confirmButton.disabled = order.status !== "Belum Dibayar" || Boolean(order.checkoutId);
+            confirmButton.textContent = order.checkoutId ? "Menunggu pembayaran pembeli" : "Konfirmasi pembayaran";
             cancelButton.disabled = ["Selesai", "Dibatalkan"].includes(order.status);
         }
 
@@ -47,7 +48,7 @@ if (adminReady) {
         }
 
         confirmButton.addEventListener("click", () => {
-            if (order.status !== "Belum Dibayar") return;
+            if (order.status !== "Belum Dibayar" || order.checkoutId) return;
             const time = new Date().toISOString();
             order.status = "Dikemas";
             order.history = [...(order.history || []), { status: "Pembayaran dikonfirmasi", time }];
@@ -61,8 +62,14 @@ if (adminReady) {
             const restored = adminRestoreStock(order);
             const time = new Date().toISOString();
             order.status = "Dibatalkan";
+            if (order.paymentStatus && order.paymentStatus !== "Dibayar") order.paymentStatus = "Dibatalkan";
             order.stockRestored = true;
             order.history = [...(order.history || []), { status: "Pesanan dibatalkan admin", time }];
+            if (order.checkoutId && order.paymentMethod !== "COD") {
+                const activeCheckoutOrders = orders.filter(item => item.checkoutId === order.checkoutId && item.status !== "Dibatalkan");
+                const checkoutTotal = activeCheckoutOrders.reduce((sum, item) => sum + Number(item.total || 0), 0);
+                activeCheckoutOrders.forEach(item => { item.checkoutTotal = checkoutTotal; });
+            }
             adminSaveOrder(order, restored ? "Pesanan dibatalkan dan stok dikembalikan" : "Pesanan dibatalkan");
             renderDetail();
         });

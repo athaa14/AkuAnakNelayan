@@ -52,7 +52,11 @@ if (adminReady) {
         start.setHours(0, 0, 0, 0);
         const periodOrders = orders.filter(order => new Date(order.createdAt) >= start && adminPaid(order));
         const revenue = periodOrders.reduce((sum, order) => sum + adminOrderRevenue(order), 0);
-        const activeOrders = orders.filter(order => adminPaid(order) && order.status !== "Selesai").length;
+        const activeOrders = orders.filter(order =>
+            order.status !== "Selesai" &&
+            order.status !== "Dibatalkan" &&
+            (adminPaid(order) || order.paymentMethod === "COD")
+        ).length;
         const activeProducts = products.filter(product => product.isPublished !== false).length;
         const cards = [
             ["Pengguna", users.length, "users"],

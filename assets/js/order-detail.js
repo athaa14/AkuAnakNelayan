@@ -8,21 +8,13 @@ if (Auth.requireBuyer()) {
     if (!order) {
         location.replace("orders.html");
     } else {
-    const stages = [
-        "Pesanan dibuat",
-        "Pembayaran dikonfirmasi",
-        "Pesanan dikemas",
-        "Pesanan dikirim",
-        "Pesanan dalam perjalanan",
-        "Pesanan selesai"
-    ];
-    const statusStage = {
-        "Belum Dibayar": 0,
-        "Dikemas": 2,
-        "Dikirim": 3,
-        "Dalam Perjalanan": 4,
-        "Selesai": 5
-    };
+    const isCod = order.paymentMethod === "COD";
+    const stages = isCod
+        ? ["Pesanan dibuat", "Pesanan dikemas", "Pesanan dikirim", "Pesanan dalam perjalanan", "Pesanan selesai"]
+        : ["Pesanan dibuat", "Pembayaran dikonfirmasi", "Pesanan dikemas", "Pesanan dikirim", "Pesanan dalam perjalanan", "Pesanan selesai"];
+    const statusStage = isCod
+        ? { "Belum Dibayar": 0, "Dikemas": 1, "Dikirim": 2, "Dalam Perjalanan": 3, "Selesai": 4 }
+        : { "Belum Dibayar": 0, "Dikemas": 2, "Dikirim": 3, "Dalam Perjalanan": 4, "Selesai": 5 };
 
     function renderDetail() {
         const cancelled = order.status === "Dibatalkan";
@@ -36,6 +28,20 @@ if (Auth.requireBuyer()) {
         document.querySelector("#orderTotal").textContent = formatRupiah(order.total);
         document.querySelector("#orderAddress").textContent = order.shippingAddress;
         document.querySelector("#orderPayment").textContent = order.paymentMethod;
+        const receipt = document.querySelector("#orderReceipt");
+        const hasReceipt = Boolean(order.receiptCode) && order.status !== "Dibatalkan";
+        receipt.classList.toggle("hidden", !hasReceipt);
+        if (hasReceipt) {
+            const amount = Number(order.checkoutTotal || order.total);
+            document.querySelector("#orderReceiptCode").textContent = order.receiptCode;
+            document.querySelector("#orderReceiptAmountLabel").textContent = isCod && order.paymentStatus !== "Dibayar"
+                ? "Tagihan saat diterima"
+                : "Nominal struk";
+            document.querySelector("#orderReceiptAmount").textContent = formatRupiah(amount);
+            document.querySelector("#orderReceiptMessage").textContent = isCod && order.paymentStatus !== "Dibayar"
+                ? `Bayar ${formatRupiah(amount)} kepada kurir saat pesanan diterima.`
+                : `Pembayaran berhasil sebesar ${formatRupiah(amount)}.`;
+        }
 
         document.querySelector("#orderTimeline").innerHTML = cancelled
             ? `<li class="flex gap-4"><span class="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-700">${icon("x", 13)}</span><div><strong class="text-sm text-slate-900">Pesanan dibatalkan</strong><span class="mt-1 block text-xs text-slate-500">${formatDate(order.createdAt)}</span></div></li>`
@@ -52,51 +58,42 @@ if (Auth.requireBuyer()) {
 
         const actions = document.querySelector("#orderActions");
         actions.innerHTML = "";
-        if (order.status === "Belum Dibayar") {
-            actions.innerHTML = `<button class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800" id="confirmPayment">Konfirmasi Pembayaran</button><button class="rounded-lg border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-50" id="cancelOrder">Batalkan Pesanan</button>`;
-            document.querySelector("#cancelOrder").addEventListener("click", () => {
-                order.status = "Dibatalkan";
-                order.history.push({ status: "Pesanan dibatalkan", time: new Date().toISOString() });
-                if (order.stockDeducted) {
-                    const products = Store.get("products", DATA.products);
-                    order.products.forEach(item => {
-                        const product = products.find(entry => entry.id === item.productId);
-                        if (product) {
-                            product.stock += item.quantity;
-                            if (order.soldCounted) product.sold = Math.max(0, Number(product.sold || 0) - item.quantity);
-                            product.isAvailable = product.stock > 0;
-                        }
-                    });
-                    Store.set("products", products);
-                    order.stockDeducted = false;
-                }
-                save();
-                renderDetail();
-                toast("Pesanan dibatalkan");
-            });
-            document.querySelector("#confirmPayment").addEventListener("click", confirmPayment);
+        const awaitingPayment = order.status === "Belum Dibayar" && !isCod;
+        const awaitingCod = isCod && order.paymentStatus !== "Dibayar" && order.status === "Dikemas";
+        if (awaitingPayment) {
+            actions.innerHTML = `<a class="rounded-lg bg-teal-700 px-4 py-3 text-center text-sm font-bold text-white hover:bg-teal-800" href="${order.checkoutId ? `payment.html?checkoutId=${encodeURIComponent(order.checkoutId)}` : `payment.html?orderId=${encodeURIComponent(order.id)}`}">Lanjutkan Pembayaran</a>`;
+        }
+        if (awaitingPayment || awaitingCod) {
+            actions.insertAdjacentHTML("beforeend", `<button class="rounded-lg border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-50" id="cancelOrder">Batalkan Pesanan</button>`);
+            document.querySelector("#cancelOrder").addEventListener("click", cancelOrder);
         }
         if (window.lucide) lucide.createIcons();
     }
 
-    function confirmPayment() {
-        if (order.status !== "Belum Dibayar") return;
+    function cancelOrder() {
+        const canCancel = order.status === "Belum Dibayar" || (isCod && order.status === "Dikemas" && order.paymentStatus !== "Dibayar");
+        if (!canCancel) return;
         const now = new Date().toISOString();
-        order.status = "Dikemas";
-        const products = Store.get("products", DATA.products);
-        order.products.forEach(item => {
-            const product = products.find(entry => entry.id === item.productId);
-            if (product) product.sold = Number(product.sold || 0) + item.quantity;
-        });
-        Store.set("products", products);
-        order.soldCounted = true;
-        order.history.push(
-            { status: "Pembayaran dikonfirmasi", time: now },
-            { status: "Pesanan dikemas", time: now }
-        );
+        order.status = "Dibatalkan";
+        order.paymentStatus = "Dibatalkan";
+        order.history.push({ status: "Pesanan dibatalkan", time: now });
+        if (order.stockDeducted && !order.stockRestored) {
+            const products = Store.get("products", DATA.products);
+            order.products.forEach(item => {
+                const product = products.find(entry => entry.id === item.productId);
+                if (product) {
+                    product.stock += item.quantity;
+                    if (order.soldCounted) product.sold = Math.max(0, Number(product.sold || 0) - item.quantity);
+                    product.isAvailable = product.stock > 0;
+                }
+            });
+            Store.set("products", products);
+            order.stockDeducted = false;
+            order.stockRestored = true;
+        }
         save();
         renderDetail();
-        toast("Pembayaran simulasi dikonfirmasi");
+        toast("Pesanan dibatalkan");
     }
 
     function save() {
@@ -104,6 +101,11 @@ if (Auth.requireBuyer()) {
         const index = allOrders.findIndex(item => item.id === order.id);
         if (index >= 0) {
             allOrders[index] = order;
+            if (order.checkoutId && order.paymentMethod !== "COD") {
+                const activeCheckoutOrders = allOrders.filter(item => item.checkoutId === order.checkoutId && item.status !== "Dibatalkan");
+                const checkoutTotal = activeCheckoutOrders.reduce((sum, item) => sum + Number(item.total || 0), 0);
+                activeCheckoutOrders.forEach(item => { item.checkoutTotal = checkoutTotal; });
+            }
             Store.set("orders", allOrders);
         }
     }

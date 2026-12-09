@@ -62,6 +62,11 @@ if (Auth.requireBuyer()) {
                 group.push(item);
                 groupedCart.set(sellerId, group);
             });
+            const paymentMethod = String(data.get("payment"));
+            const checkoutId = `CHK-${Date.now()}`;
+            const receiptCodePrefix = paymentMethod === "COD" ? `STR-${Date.now()}` : "";
+            const checkoutSubtotal = checkoutProducts.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
+            const checkoutTotal = checkoutSubtotal + groupedCart.size * shippingCostPerStore;
             let nextNumber = currentNumber;
             const newOrders = [...groupedCart.entries()].map(([sellerId, items]) => {
                 nextNumber += 1;
@@ -74,22 +79,32 @@ if (Auth.requireBuyer()) {
                     subtotal: item.product.price * item.quantity
                 }));
                 const orderSubtotal = products.reduce((sum, item) => sum + item.subtotal, 0);
+                const id = `ORD-${String(nextNumber).padStart(3, "0")}`;
+                const receiptCode = paymentMethod === "COD"
+                    ? `${receiptCodePrefix}-${String(nextNumber).padStart(3, "0")}`
+                    : "";
                 return {
-                    id: `ORD-${String(nextNumber).padStart(3, "0")}`,
+                    id,
                     userId: current.id,
                     sellerId,
+                    checkoutId,
+                    checkoutTotal: paymentMethod === "COD" ? orderSubtotal + shippingCostPerStore : checkoutTotal,
+                    receiptCode,
                     products,
                     shippingAddress: String(data.get("address")).trim(),
-                    paymentMethod: String(data.get("payment")),
+                    paymentMethod,
                     note: String(data.get("note") || "").trim(),
                     subtotal: orderSubtotal,
                     shippingCost: shippingCostPerStore,
                     total: orderSubtotal + shippingCostPerStore,
-                    status: "Belum Dibayar",
+                    status: paymentMethod === "COD" ? "Dikemas" : "Belum Dibayar",
+                    paymentStatus: paymentMethod === "COD" ? "Bayar saat pesanan diterima" : "Menunggu Pembayaran",
                     stockDeducted: true,
                     soldCounted: false,
                     createdAt: now,
-                    history: [{ status: "Pesanan dibuat", time: now }]
+                    history: paymentMethod === "COD"
+                        ? [{ status: "Pesanan dibuat", time: now }, { status: "Pesanan dikemas", time: now }]
+                        : [{ status: "Pesanan dibuat", time: now }]
                 };
             });
 
@@ -101,8 +116,12 @@ if (Auth.requireBuyer()) {
             Store.set("products", allProducts);
             Store.set("orders", [...newOrders.reverse(), ...orders]);
             Store.set("cart", []);
-            toast(`${newOrders.length} transaksi berhasil dibuat`);
-            setTimeout(() => location.href = `order-detail.html?id=${encodeURIComponent(newOrders[0].id)}`, 500);
+            toast(paymentMethod === "COD" ? "Pesanan COD berhasil dibuat" : "Pesanan dibuat, lanjutkan pembayaran");
+            setTimeout(() => {
+                location.href = paymentMethod === "COD"
+                    ? `order-detail.html?id=${encodeURIComponent(newOrders[0].id)}`
+                    : `payment.html?checkoutId=${encodeURIComponent(checkoutId)}`;
+            }, 500);
         });
     }
 
