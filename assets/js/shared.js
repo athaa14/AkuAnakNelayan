@@ -149,26 +149,37 @@ function renderNavbar(active = "") {
         ["seller-products", "Produk Saya", "../seller/seller-products.html"],
         ["seller-orders", "Transaksi", "../seller/seller-orders.html"]
     ] : [
-        ["home", "Beranda", "../pembeli/index.html"],
+        ["home", "Beranda", "../index.php"],
+        ["marketplace", "Marketplace", "../pembeli/index.html"],
         ["products", "Produk", "../pembeli/products.html"],
-        ["orders", "Pesanan", "../pembeli/orders.html"],
-        ["wishlist", "Favorit", "../pembeli/wishlist.html"]
+        ...(current ? [
+            ["orders", "Pesanan", "../pembeli/orders.html"],
+            ["wishlist", "Favorit", "../pembeli/wishlist.html"]
+        ] : [])
     ];
     const navLinks = navItems.map(([key, label, href]) => `
         <a class="relative text-sm font-semibold transition hover:text-teal-700 ${active === key ? activeClasses : "text-slate-600"}" href="${href}">${label}</a>
     `).join("");
     const actions = current
-        ? `<a class="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:grid" href="${isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html"}" title="${isAdmin ? "Dasbor admin" : isSeller ? "Profil toko" : "Profil"}">${icon("user-round", 18)}</a>`
-        : `<a class="hidden rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800 sm:inline-flex" href="../pembeli/login.html">Masuk</a>`;
+        ? `<a class="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:grid" href="${isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html"}" title="${isAdmin ? "Dasbor admin" : isSeller ? "Profil toko" : "Profil"}">${icon("user-round", 18)}</a>
+           ${isSeller || isAdmin ? "" : `<button class="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-rose-300 hover:text-rose-600 sm:grid" id="navLogout" type="button" title="Keluar" aria-label="Keluar">${icon("log-out", 18)}</button>`}`
+        : `<a class="hidden rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:inline-flex" href="../login.html">Masuk</a>
+           <a class="hidden rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800 sm:inline-flex" href="../register.html">Daftar</a>`;
+    // Guests get the same account actions inside the mobile menu, where the
+    // header buttons above are hidden.
+    const mobileActions = current ? "" : `<div class="mt-1 grid grid-cols-2 gap-2 md:hidden">
+        <a class="rounded-lg border border-slate-200 px-4 py-2.5 text-center text-sm font-bold text-slate-700" href="../login.html">Masuk</a>
+        <a class="rounded-lg bg-teal-700 px-4 py-2.5 text-center text-sm font-bold text-white" href="../register.html">Daftar</a>
+    </div>`;
 
     document.body.insertAdjacentHTML("afterbegin", `
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div class="mx-auto flex h-[72px] max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8">
-                <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../pembeli/index.html">
+                <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../index.php">
                     <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white">${icon("waves", 23)}</span>
                     <span class="font-heading text-[15px] font-extrabold leading-tight sm:text-lg">AkuAnakNelayan<small class="mt-0.5 hidden font-sans text-[9px] font-bold leading-none tracking-[.18em] text-teal-700 sm:block">MARKETPLACE HASIL LAUT</small></span>
                 </a>
-                <nav id="navLinks" class="absolute left-0 right-0 top-[72px] hidden flex-col gap-5 border-b border-slate-200 bg-white p-5 shadow-lg md:static md:ml-auto md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0 md:shadow-none">${navLinks}</nav>
+                <nav id="navLinks" class="absolute left-0 right-0 top-[72px] hidden flex-col gap-5 border-b border-slate-200 bg-white p-5 shadow-lg md:static md:ml-auto md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0 md:shadow-none">${navLinks}${mobileActions}</nav>
                 <div class="ml-auto flex items-center gap-2 md:ml-0">
                     ${isSeller || isAdmin ? "" : `<a class="relative hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:grid" href="../pembeli/wishlist.html" title="Favorit">
                         ${icon("heart", 18)}<span class="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white" data-wishlist-count>0</span>
@@ -191,6 +202,7 @@ function renderNavbar(active = "") {
         navLinks.classList.toggle("hidden", !isOpen);
         navLinks.classList.toggle("flex", isOpen);
     });
+    document.querySelector("#navLogout")?.addEventListener("click", () => Auth.logout());
     if (window.lucide) lucide.createIcons();
 }
 
@@ -273,7 +285,7 @@ function renderAdminNavbar(active = "") {
                 </a>
                 <div class="ml-auto flex items-center gap-2">
                     <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 sm:block">${escapeHTML(admin?.name || "Administrator")}</span>
-                    <a class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/index.html">Lihat marketplace</a>
+                    <a class="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 sm:inline-flex" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="adminLogout">Keluar</button>
                 </div>
             </div>
@@ -358,7 +370,7 @@ function renderFooter() {
         <footer class="mt-16 bg-slate-900 text-white ${adminLayout ? "w-full" : ""}">
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
                 <div>
-                    <a class="flex items-center gap-3 font-heading text-lg font-extrabold" href="../pembeli/index.html">
+                    <a class="flex items-center gap-3 font-heading text-lg font-extrabold" href="../index.php">
                         <span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-slate-900">${icon("waves", 23)}</span>
                         AkuAnakNelayan
                     </a>

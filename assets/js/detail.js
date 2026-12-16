@@ -40,7 +40,7 @@ if (!product) {
         ["Tanggal tangkap", formatDate(product.catchDate)],
         ["Waktu tangkap", `${product.catchTime} WIB`]
     ].map(([label, value]) => `
-        <div class="rounded-xl bg-amber-50 p-3"><span class="block text-xs text-slate-500">${escapeHTML(label)}</span><strong class="mt-1 block text-sm text-slate-900">${escapeHTML(value)}</strong></div>
+        <div class="rounded-xl bg-slate-100 p-3"><span class="block text-xs text-slate-500">${escapeHTML(label)}</span><strong class="mt-1 block text-sm text-slate-900">${escapeHTML(value)}</strong></div>
     `).join("");
     document.querySelector("#detailThumbs").innerHTML = gallery.map((image, index) => `
         <button class="overflow-hidden rounded-xl border-2 ${index === 0 ? "border-teal-700" : "border-transparent"} ${soldOut ? "grayscale opacity-60" : ""}" data-image="${escapeHTML(image)}" aria-label="Lihat gambar ${index + 1}">

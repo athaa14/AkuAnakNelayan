@@ -9,11 +9,11 @@
 </head>
 <body class="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-800" data-admin-active="admin-reports">
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">
-        <header class="mt-7 flex flex-col justify-between gap-4 rounded-2xl bg-amber-50 px-5 py-7 sm:flex-row sm:items-end sm:px-8">
-            <div><p class="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Area admin</p><h1 class="mt-2 font-heading text-3xl font-extrabold text-slate-900">Laporan penjualan</h1><p class="mt-2 text-sm text-slate-600">Ringkasan omzet dari transaksi yang dibayar dan tidak dibatalkan.</p></div>
+        <header class="mt-7 flex flex-col justify-between gap-4 rounded-2xl bg-slate-900 px-5 py-7 sm:flex-row sm:items-end sm:px-8">
+            <div><p class="text-xs font-bold uppercase tracking-[.16em] text-teal-300">Area admin</p><h1 class="mt-2 font-heading text-3xl font-extrabold text-white">Laporan penjualan</h1><p class="mt-2 text-sm text-slate-300">Ringkasan omzet dari transaksi yang dibayar dan tidak dibatalkan.</p></div>
             <div class="flex flex-wrap gap-2">
-                <label class="text-xs font-bold text-slate-600">Periode<select id="reportRange" class="mt-1 block min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="Semua">Semua waktu</option></select></label>
-                <label class="text-xs font-bold text-slate-600">Toko<select id="reportSeller" class="mt-1 block min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"></select></label>
+                <label class="text-xs font-bold text-slate-300">Periode<select id="reportRange" class="mt-1 block min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option><option value="Semua">Semua waktu</option></select></label>
+                <label class="text-xs font-bold text-slate-300">Toko<select id="reportSeller" class="mt-1 block min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800"></select></label>
             </div>
         </header>
         <section id="reportStats" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Ringkasan laporan"></section>

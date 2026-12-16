@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Daftar - AkuAnakNelayan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-white font-sans text-slate-800">
+    <main class="grid min-h-screen lg:grid-cols-[.95fr_1.05fr]">
+        <section class="relative hidden overflow-hidden bg-slate-900 lg:block">
+            <img class="absolute inset-0 h-full w-full object-cover" src="assets/images/products/pantai.jpg" alt="Perahu nelayan di pesisir Pangandaran">
+            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/45 to-slate-900/10"></div>
+            <div class="relative flex h-full flex-col justify-between p-10 text-white">
+                <a class="flex w-fit items-center gap-3" href="./">
+                    <span class="grid h-11 w-11 place-items-center rounded-xl bg-white text-slate-900"><i data-lucide="waves" class="h-6 w-6"></i></span>
+                    <span class="font-heading text-lg font-extrabold leading-tight">AkuAnakNelayan<small class="mt-0.5 block font-sans text-[9px] font-bold tracking-[.18em] text-teal-300">MARKETPLACE HASIL LAUT</small></span>
+                </a>
+                <div class="max-w-md">
+                    <p class="text-xs font-extrabold uppercase tracking-[.2em] text-teal-300">Dua peran, satu akun</p>
+                    <h2 class="mt-3 font-heading text-4xl font-extrabold leading-tight">Belanja langsung, atau jual hasil tangkapan.</h2>
+                    <ul class="mt-6 grid gap-3 text-sm text-slate-200">
+                        <li class="flex items-center gap-3"><i data-lucide="shopping-basket" class="h-4 w-4 text-teal-300"></i>Pembeli: cari dan pesan hasil laut</li>
+                        <li class="flex items-center gap-3"><i data-lucide="anchor" class="h-4 w-4 text-teal-300"></i>Nelayan: buka toko dan kelola pesanan</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="flex flex-col px-5 py-6 sm:px-10 sm:py-8">
+            <div class="flex items-center justify-between gap-4">
+                <a class="inline-flex items-center gap-2 text-sm font-bold text-slate-600 transition hover:text-teal-700" href="./">
+                    <i data-lucide="arrow-left" class="h-4 w-4"></i>Kembali ke beranda
+                </a>
+                <p class="text-sm text-slate-500">Sudah punya akun? <a class="font-bold text-teal-700 hover:text-teal-900" href="login.html">Masuk</a></p>
+            </div>
+
+            <div class="flex flex-1 items-center justify-center py-8">
+                <form class="w-full max-w-lg" id="authForm" data-auth-mode="register">
+                    <a class="mb-6 flex w-fit items-center gap-2.5 lg:hidden" href="./">
+                        <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white"><i data-lucide="waves" class="h-5 w-5"></i></span>
+                        <span class="font-heading text-base font-extrabold leading-tight text-slate-900">AkuAnakNelayan<small class="mt-0.5 block font-sans text-[8px] font-bold tracking-[.18em] text-teal-700">MARKETPLACE HASIL LAUT</small></span>
+                    </a>
+                    <h1 class="font-heading text-3xl font-extrabold text-slate-900" id="authHeading">Buat akun pembeli</h1>
+                    <p class="mt-2 text-sm text-slate-500" id="authDescription">Daftar untuk mulai berbelanja hasil laut Pangandaran.</p>
+
+                    <div class="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm font-bold">
+                        <a class="rounded-lg px-3 py-2 text-center transition" id="buyerModeLink" href="register.html">Pembeli</a>
+                        <a class="rounded-lg px-3 py-2 text-center transition" id="sellerModeLink" href="register.html?role=seller">Nelayan / Penjual</a>
+                    </div>
+
+                    <div class="mt-5 grid gap-3 sm:grid-cols-2">
+                        <label class="text-xs font-bold text-slate-600 sm:col-span-2">Nama lengkap
+                            <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="name" placeholder="Nama lengkap" autocomplete="name" required>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600 sm:col-span-2">Email
+                            <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="email" type="email" autocomplete="email" placeholder="nama@email.com" required>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">Nomor telepon
+                            <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="phone" type="tel" autocomplete="tel" inputmode="tel" minlength="8" maxlength="20" placeholder="0812..." required>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">Alamat
+                            <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="address" autocomplete="street-address" placeholder="Alamat pengiriman / domisili" required>
+                        </label>
+
+                        <div class="hidden gap-3 sm:col-span-2 sm:grid-cols-2" id="sellerFields">
+                            <label class="text-xs font-bold text-slate-600">Nama toko
+                                <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="shopName" maxlength="80" placeholder="Contoh: Nelayan Bahari">
+                            </label>
+                            <label class="text-xs font-bold text-slate-600">Lokasi toko
+                                <input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="location" maxlength="120" placeholder="Contoh: Pangandaran">
+                            </label>
+                            <label class="text-xs font-bold text-slate-600 sm:col-span-2">Deskripsi toko
+                                <textarea class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" name="description" rows="3" minlength="10" maxlength="400" placeholder="Ceritakan hasil tangkapan dan layanan toko"></textarea>
+                            </label>
+                        </div>
+
+                        <label class="text-xs font-bold text-slate-600">Password
+                            <span class="relative mt-1.5 block">
+                                <input class="min-h-11 w-full rounded-lg border border-slate-200 px-3 pr-24 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" id="password" name="password" type="password" autocomplete="new-password" minlength="4" placeholder="Minimal 4 karakter" required>
+                                <button class="absolute inset-y-0 right-2 px-2 text-xs font-bold text-slate-500 hover:text-teal-700" type="button" onclick="togglePasswordVisibility('password', this)" aria-pressed="false">Tampilkan</button>
+                            </span>
+                        </label>
+                        <label class="text-xs font-bold text-slate-600">Konfirmasi password
+                            <span class="relative mt-1.5 block">
+                                <input class="min-h-11 w-full rounded-lg border border-slate-200 px-3 pr-24 text-sm font-normal outline-none transition focus:border-teal-700 focus:ring-2 focus:ring-teal-700/10" id="confirmPassword" name="confirm" type="password" autocomplete="new-password" minlength="4" placeholder="Ulangi password" required>
+                                <button class="absolute inset-y-0 right-2 px-2 text-xs font-bold text-slate-500 hover:text-teal-700" type="button" onclick="togglePasswordVisibility('confirmPassword', this)" aria-pressed="false">Tampilkan</button>
+                            </span>
+                        </label>
+                    </div>
+
+                    <p class="mt-2 min-h-5 text-sm font-medium text-rose-600" id="authError" role="alert"></p>
+                    <button class="mt-2 w-full rounded-lg bg-teal-700 px-5 py-3 font-bold text-white transition hover:bg-teal-800" type="submit" id="registerButton">Daftar sebagai Pembeli</button>
+
+                    <p class="mt-5 text-center text-sm text-slate-500">Sudah punya akun? <a class="font-bold text-teal-700 hover:text-teal-900" href="login.html">Masuk</a></p>
+                </form>
+            </div>
+
+            <p class="text-center text-xs text-slate-400">Dengan mendaftar, Anda menyetujui <a class="underline hover:text-teal-700" href="pembeli/content.html?page=terms">Syarat dan Ketentuan</a>.</p>
+        </section>
+    </main>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="assets/js/data.js"></script>
+    <script src="assets/js/storage.js"></script>
+    <script src="assets/js/auth.js"></script>
+    <script src="assets/js/shared.js"></script>
+    <script src="assets/js/auth-page.js"></script>
+</body>
+</html>

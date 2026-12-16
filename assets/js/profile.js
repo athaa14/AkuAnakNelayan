@@ -12,6 +12,9 @@ if (Auth.requireBuyer()) {
     form.elements.email.value = current.email;
     form.elements.phone.value = current.phone;
     form.elements.address.value = current.address || "";
+    document.querySelector("#joinedAt").value = current.createdAt
+        ? formatDate(String(current.createdAt).replace(" ", "T"))
+        : "-";
 
     form.addEventListener("submit", event => {
         event.preventDefault();

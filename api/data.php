@@ -69,7 +69,7 @@ function snapshot(PDO $pdo): array
             );
         }
         $userRows = $pdo->query(
-            'SELECT u.id, u.name, u.email, u.phone, u.address, u.profile_image, u.role, u.is_active, s.id AS seller_id
+            'SELECT u.id, u.name, u.email, u.phone, u.address, u.profile_image, u.role, u.is_active, u.created_at, s.id AS seller_id
              FROM users u LEFT JOIN sellers s ON s.owner_user_id = u.id ORDER BY u.created_at'
         )->fetchAll();
         foreach ($userRows as $row) {
@@ -77,6 +77,7 @@ function snapshot(PDO $pdo): array
                 'id' => numericId($row['id']), 'name' => $row['name'], 'email' => $row['email'],
                 'phone' => $row['phone'], 'address' => $row['address'], 'profileImage' => $row['profile_image'],
                 'role' => $row['role'], 'isActive' => (bool)$row['is_active'],
+                'createdAt' => $row['created_at'],
             ];
             if ($row['seller_id'] !== null) {
                 $data['sellerId'] = (int)$row['seller_id'];
