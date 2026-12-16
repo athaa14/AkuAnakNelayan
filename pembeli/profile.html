@@ -9,7 +9,7 @@
 </head>
 <body class="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-800">
     <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">
-        <header class="border-b border-slate-200 bg-amber-50 px-5 py-8 sm:px-8"><p class="text-xs font-bold text-slate-500">Beranda <span class="mx-1">/</span> Profil</p><h1 class="mt-2 font-heading text-3xl font-extrabold text-slate-900">Profil Saya</h1></header>
+        <header class="mt-7 rounded-2xl bg-slate-900 px-5 py-7 text-white sm:px-8"><p class="text-xs font-bold text-slate-400">Beranda <span class="mx-1">/</span> Profil</p><h1 class="mt-2 font-heading text-3xl font-extrabold text-white">Profil Saya</h1></header>
         <section class="grid gap-6 py-8 lg:grid-cols-[280px_1fr]">
             <aside class="h-fit rounded-2xl bg-slate-900 p-6 text-white">
                 <img id="profileImage" class="h-20 w-20 rounded-full border-2 border-white/30 object-cover" alt="">
@@ -22,7 +22,7 @@
                     <label class="text-xs font-bold text-slate-600">Nama lengkap<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="name" required></label>
                     <label class="text-xs font-bold text-slate-600">Email<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="email" type="email" required></label>
                     <label class="text-xs font-bold text-slate-600">Nomor telepon<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="phone" required></label>
-                    <label class="text-xs font-bold text-slate-600">Tanggal bergabung<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-normal" value="24 November 2026" disabled></label>
+                    <label class="text-xs font-bold text-slate-600">Tanggal bergabung<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-normal" id="joinedAt" value="-" disabled></label>
                     <label class="text-xs font-bold text-slate-600 sm:col-span-2">Alamat<textarea class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" name="address" rows="3"></textarea></label>
                     <div class="flex flex-wrap gap-3 sm:col-span-2"><button class="rounded-lg bg-teal-700 px-5 py-3 font-bold text-white hover:bg-teal-800" type="submit">Simpan Perubahan</button></div>
                 </form>

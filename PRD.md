@@ -140,40 +140,41 @@ Website memiliki halaman-halaman berikut:
 
 | No. | Halaman         | File                |
 | --- | --------------- | ------------------- |
-| 1   | Beranda         | pembeli/index.html          |
-| 2   | Daftar Produk   | pembeli/products.html       |
-| 3   | Detail Produk   | pembeli/product-detail.html |
-| 4   | Keranjang       | pembeli/cart.html           |
-| 5   | Checkout        | pembeli/checkout.html       |
-| 6   | Daftar Pesanan  | pembeli/orders.html         |
-| 7   | Detail Pesanan  | pembeli/order-detail.html   |
-| 8   | Favorit         | pembeli/wishlist.html       |
-| 9   | Profil Pengguna | pembeli/profile.html        |
-| 10  | Login           | pembeli/login.html          |
-| 11  | Register        | pembeli/register.html       |
-| 12  | Dashboard Penjual | seller/seller-dashboard.html |
-| 13  | Produk Penjual | seller/seller-products.html |
-| 14  | Detail Produk Penjual | seller/seller-product-detail.html |
-| 15  | Form Produk | seller/seller-product-form.html |
-| 16  | Transaksi Penjual | seller/seller-orders.html |
-| 17  | Detail Transaksi Penjual | seller/seller-order-detail.html |
-| 18  | Profil Toko | seller/seller-profile.html |
-| 19  | Dashboard Admin | admin/admin-dashboard.html |
-| 20  | Kelola Pengguna | admin/admin-users.html |
-| 21  | Verifikasi Penjual | admin/admin-sellers.html |
-| 22  | Moderasi Produk | admin/admin-products.html |
-| 23  | Semua Transaksi | admin/admin-orders.html |
-| 24  | Detail Transaksi Admin | admin/admin-order-detail.html |
-| 25  | Moderasi Ulasan | admin/admin-reviews.html |
-| 26  | Laporan Penjualan | admin/admin-reports.html |
-| 27  | Kategori Produk | admin/admin-categories.html |
-| 28  | Konten Website | admin/admin-content.html |
-| 29  | Pengaturan Admin | admin/admin-settings.html |
-| 30  | Halaman Informasi | pembeli/content.html |
-| 31  | Pratinjau Produk Admin | admin/admin-product-preview.html |
-| 32  | Pembayaran      | pembeli/payment.html        |
+| 1   | Landing Page          | index.php                       |
+| 2   | Beranda Pembeli       | pembeli/index.html              |
+| 3   | Daftar Produk         | pembeli/products.html           |
+| 4   | Detail Produk         | pembeli/product-detail.html     |
+| 5   | Keranjang             | pembeli/cart.html               |
+| 6   | Checkout              | pembeli/checkout.html           |
+| 7   | Daftar Pesanan        | pembeli/orders.html             |
+| 8   | Detail Pesanan        | pembeli/order-detail.html       |
+| 9   | Favorit               | pembeli/wishlist.html           |
+| 10  | Profil Pengguna       | pembeli/profile.html            |
+| 11  | Login                 | login.html                      |
+| 12  | Register              | register.html                   |
+| 13  | Dashboard Penjual     | seller/seller-dashboard.html    |
+| 14  | Produk Penjual        | seller/seller-products.html     |
+| 15  | Detail Produk Penjual | seller/seller-product-detail.html |
+| 16  | Form Produk           | seller/seller-product-form.html |
+| 17  | Transaksi Penjual     | seller/seller-orders.html       |
+| 18  | Detail Transaksi Penjual | seller/seller-order-detail.html |
+| 19  | Profil Toko           | seller/seller-profile.html      |
+| 20  | Dashboard Admin       | admin/admin-dashboard.html      |
+| 21  | Kelola Pengguna       | admin/admin-users.html          |
+| 22  | Verifikasi Penjual    | admin/admin-sellers.html        |
+| 23  | Moderasi Produk       | admin/admin-products.html       |
+| 24  | Semua Transaksi       | admin/admin-orders.html         |
+| 25  | Detail Transaksi Admin | admin/admin-order-detail.html   |
+| 26  | Moderasi Ulasan       | admin/admin-reviews.html        |
+| 27  | Laporan Penjualan     | admin/admin-reports.html        |
+| 28  | Kategori Produk       | admin/admin-categories.html     |
+| 29  | Konten Website        | admin/admin-content.html        |
+| 30  | Pengaturan Admin      | admin/admin-settings.html       |
+| 31  | Halaman Informasi     | pembeli/content.html            |
+| 32  | Pratinjau Produk Admin | admin/admin-product-preview.html |
+| 33  | Pembayaran            | pembeli/payment.html            |
 
-Login menggunakan satu halaman tanpa pilihan peran dan mengarahkan pengguna berdasarkan role akun: buyer ke beranda marketplace, seller ke dashboard penjual, dan admin ke dashboard admin. Register biasa otomatis membuat akun pembeli; tautan **Daftar sebagai Penjual** membuka formulir yang sama dengan tambahan informasi awal toko. Pendaftaran publik tidak dapat membuat akun admin. Halaman `content.html` menampilkan konten statis (Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, dan Kontak) yang dapat diubah dari area admin.
+Login dan register berada di root (`login.html` dan `register.html`) agar terlihat umum dan tidak terikat folder peran. Login tidak meminta pilihan peran: setelah berhasil masuk, semua pengguna diarahkan ke landing page `index.php`, lalu memilih alur sesuai peran akunnya (buyer ke marketplace, seller ke dasbor penjual, admin ke dasbor admin). Register biasa otomatis membuat akun pembeli; pilihan **Nelayan / Penjual** membuka formulir yang sama dengan tambahan informasi awal toko. Pendaftaran publik tidak dapat membuat akun admin. Halaman `content.html` menampilkan konten statis (Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, dan Kontak) yang dapat diubah dari area admin.
 
 Halaman tambahan yang dapat dikembangkan:
 
@@ -1000,6 +1001,7 @@ Hindari animasi yang berlebihan karena dapat mengganggu kenyamanan pengguna.
 - Gunakan komponen tombol yang konsisten.
 - Gunakan pola card produk yang sama.
 - Pastikan semua halaman memiliki identitas visual yang seragam.
+- Header setiap halaman area (pembeli, penjual, admin) memakai latar `slate-900` dengan judul putih, teks pendukung `slate-300`, dan aksen teal muda. Hindari latar krem dan ornamen lingkaran dekoratif agar seragam dengan footer.
 
 **G. Konsistensi Portal Penjual**
 

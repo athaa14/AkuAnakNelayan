@@ -1,4 +1,4 @@
-renderNavbar("home");
+renderNavbar("marketplace");
 const siteContent = Store.get("siteContent", DATA.siteContent);
 document.querySelector("#heroEyebrow").textContent = siteContent.heroEyebrow;
 document.querySelector("#heroTitle").textContent = siteContent.heroTitle;

@@ -16,6 +16,16 @@ if ($file !== false && $root !== false && !str_starts_with($file, $root . DIRECT
     exit;
 }
 
+// Keep old bookmarks working after the auth pages moved out of pembeli/.
+$legacyAuthPages = [
+    '/pembeli/login.html' => '/login.html',
+    '/pembeli/register.html' => '/register.html',
+];
+if (isset($legacyAuthPages[$uri])) {
+    header('Location: ' . $legacyAuthPages[$uri], true, 301);
+    exit;
+}
+
 if ($uri === '/' || $uri === '/index.php') {
     require __DIR__ . '/index.php';
     exit;

@@ -64,7 +64,6 @@ if (sellerReady && sellerShop) {
         itemsValue.textContent = String(itemsSold);
         document.querySelector("#reportTopProduct").textContent = top.rows.length ? top.rows[0].name : "—";
         document.querySelector("#reportTopProducts").innerHTML = top.html;
-        document.querySelector("#reportSubtitle").textContent = ["all", "Semua"].includes(String(rangeSelect.value)) ? "Seluruh transaksi yang dibayar" : `${rangeSelect.value} hari terakhir`;
 
         const users = Store.get("users", DATA.users);
         const list = orders;
