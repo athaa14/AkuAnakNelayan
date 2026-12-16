@@ -64,14 +64,14 @@ if (isRegister) {
 }
 
 // The submit handler validates the form before creating an account or logging in.
-authForm.addEventListener("submit", event => {
+authForm.addEventListener("submit", async event => {
     event.preventDefault();
     authError.textContent = "";
     if (!authForm.reportValidity()) return;
 
     const data = Object.fromEntries(new FormData(authForm));
     if (isRegister) {
-        const result = Auth.register(data, isSellerRegistration ? "seller" : "buyer");
+        const result = await Auth.register(data, isSellerRegistration ? "seller" : "buyer");
         if (result.error) {
             authError.textContent = result.error;
             return;
@@ -79,10 +79,11 @@ authForm.addEventListener("submit", event => {
         location.href = result.user.role === "seller" ? "../seller/seller-dashboard.html" : "../pembeli/profile.html";
         return;
     }
-    const user = Auth.login(data.email, data.password);
-    if (!user) {
-        authError.textContent = "Email atau password tidak valid.";
+    const result = await Auth.login(data.email, data.password);
+    if (result.error) {
+        authError.textContent = result.error;
         return;
     }
+    const user = result.user;
     location.href = user.role === "seller" ? "../seller/seller-dashboard.html" : user.role === "admin" ? "../admin/admin-dashboard.html" : "../pembeli/index.html";
 });

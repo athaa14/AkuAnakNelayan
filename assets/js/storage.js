@@ -1,77 +1,96 @@
-const Store={
-  get(key,fallback){try{const value=localStorage.getItem(key);return value?JSON.parse(value):fallback}catch(_){return fallback}},
-  set(key,value){localStorage.setItem(key,JSON.stringify(value))},
-  init(){
-    if(!localStorage.getItem("products") || !localStorage.getItem("orders")) this.reset(false);
-    const products=this.get("products",DATA.products);
-    let updated=false;
-    const refreshed=products.map(product=>{
-      const current=DATA.products.find(item=>item.id===product.id);
-      if(!current || (product.image===current.image && JSON.stringify(product.proofImages)===JSON.stringify(current.proofImages)))return product;
-      updated=true;
-      return {...product,image:current.image,proofImages:current.proofImages};
-    });
-    if(updated)this.set("products",refreshed);
-  },
-  reset(confirmReset=true){
-    if(confirmReset&&!window.confirm("Reset semua data ke data awal?"))return;
-    this.set("products",DATA.products);this.set("sellers",DATA.sellers);this.set("users",DATA.users);this.set("reviews",DATA.reviews);
-    this.set("cart",[]);this.set("wishlist",[]);this.set("orders",makeDummyOrders());localStorage.removeItem("currentUser");
-  }
-};
+const Store = {
+    state: Object.create(null),
+    csrfToken: "",
+    endpoint: new URL("../../api/data.php", document.currentScript.src).href,
+    loaded: false,
+    writeQueue: Promise.resolve(),
 
-function makeDummyOrders() {
-    const products = DATA.products;
-    const statuses = [
-        "Dikemas", "Dikirim", "Dalam Perjalanan", "Selesai", "Dikemas", "Selesai",
-        "Selesai", "Dikirim", "Dalam Perjalanan", "Selesai", "Belum Dibayar", "Dibatalkan"
-    ];
-    return statuses.map((status, i) => {
-        const sellerId = i % DATA.sellers.length + 1;
-        const product = products.find(item => item.sellerId === sellerId);
-        const quantity = i % 3 + 1;
-        const subtotal = product.price * quantity;
-        const day = 20 - i % 6;
-        const createdAt = `2026-11-${String(day).padStart(2, "0")}T09:00:00`;
-        const history = [{ status: "Pesanan dibuat", time: createdAt }];
-        const stages = ["Dikemas", "Dikirim", "Dalam Perjalanan", "Selesai"];
-        const stageIndex = stages.indexOf(status);
-
-        if (status !== "Belum Dibayar" && status !== "Dibatalkan") {
-            history.push({ status: "Pembayaran dikonfirmasi", time: `2026-11-${String(day).padStart(2, "0")}T10:15:00` });
-            for (let step = 0; step <= stageIndex; step++) {
-                history.push({
-                    status: `Pesanan ${stages[step] === "Dalam Perjalanan" ? "dalam perjalanan" : stages[step].toLowerCase()}`,
-                    time: `2026-11-${String(day).padStart(2, "0")}T${String(11 + step).padStart(2, "0")}:20:00`
-                });
-            }
+    request(method, body) {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, this.endpoint, false);
+        xhr.withCredentials = true;
+        if (body !== undefined) {
+            xhr.setRequestHeader("Content-Type", "application/json");
+            xhr.setRequestHeader("X-CSRF-Token", this.csrfToken);
         }
-        if (status === "Dibatalkan") history.push({ status: "Pesanan dibatalkan", time: `2026-11-${String(day).padStart(2, "0")}T12:20:00` });
+        try {
+            xhr.send(body === undefined ? null : JSON.stringify(body));
+        } catch (_) {
+            throw new Error("Tidak dapat menghubungi server MySQL. Jalankan aplikasi melalui PHP dan periksa koneksi.");
+        }
+        let result;
+        try {
+            result = JSON.parse(xhr.responseText);
+        } catch (_) {
+            throw new Error("Server mengembalikan respons yang tidak dapat dibaca.");
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+            throw new Error(result.error || "Data tidak dapat dimuat dari MySQL.");
+        }
+        return result;
+    },
 
-        return {
-            id: `ORD-${String(i + 1).padStart(3, "0")}`,
-            userId: 1,
-            sellerId,
-            products: [{
-                productId: product.id,
-                sellerId,
-                name: product.name,
-                price: product.price,
-                quantity,
-                subtotal
-            }],
-            shippingAddress: DATA.users[0].address,
-            paymentMethod: ["Transfer Bank", "E-Wallet", "COD"][i % 3],
-            note: i % 3 === 0 ? "Mohon dikemas dengan es." : "",
-            subtotal,
-            shippingCost: 10000,
-            total: subtotal + 10000,
-            status,
-            stockDeducted: false,
-            createdAt,
-            history
-        };
-    });
-}
+    init() {
+        if (this.loaded) return;
+        try {
+            const data = this.request("GET");
+            this.csrfToken = data.csrfToken || "";
+            delete data.csrfToken;
+            Object.assign(this.state, data);
+            this.loaded = true;
+        } catch (error) {
+            const message = document.createElement("main");
+            message.className = "mx-auto max-w-2xl p-8 font-sans text-slate-800";
+            message.innerHTML = `<h1 class="mb-3 text-2xl font-bold">Data MySQL tidak tersedia</h1><p>${String(error.message).replace(/[&<>"]/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character])}</p>`;
+            document.body.replaceChildren(message);
+            throw error;
+        }
+    },
+
+    refresh() {
+        const data = this.request("GET");
+        this.csrfToken = data.csrfToken || "";
+        delete data.csrfToken;
+        this.state = data;
+        return data;
+    },
+
+    get(key, _fallback) {
+        this.init();
+        if (!Object.prototype.hasOwnProperty.call(this.state, key)) {
+            throw new Error(`Data "${key}" tidak tersedia dari MySQL.`);
+        }
+        return this.state[key];
+    },
+
+    set(key, value) {
+        this.init();
+        this.state[key] = value;
+        if (key === "currentUser") return;
+        const body = JSON.stringify({ key, value });
+        const csrfToken = this.csrfToken;
+        this.writeQueue = this.writeQueue.then(() => fetch(this.endpoint, {
+            method: "PUT",
+            credentials: "same-origin",
+            keepalive: true,
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+            body
+        })).then(async response => {
+            if (!response.ok) {
+                const result = await response.json();
+                throw new Error(result.error || "Data tidak dapat disimpan ke MySQL.");
+            }
+        }).catch(error => {
+            if (typeof toast === "function") toast(error.message || "Perubahan belum tersimpan.", "alert-circle");
+            else console.error(error);
+            return false;
+        });
+        return this.writeQueue;
+    },
+
+    reset() {
+        if (typeof toast === "function") toast("Reset data dinonaktifkan agar data MySQL yang ada tidak terhapus.", "alert-circle");
+    }
+};
 
 Store.init();

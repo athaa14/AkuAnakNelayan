@@ -27,7 +27,7 @@ function sellerCanAdvance(order) {
 }
 
 function saveSellerOrder(order, message = "Status pesanan diperbarui") {
-    const orders = Store.get("orders", makeDummyOrders());
+    const orders = Store.get("orders", []);
     const index = orders.findIndex(item => item.id === order.id);
     if (index < 0) return toast("Transaksi tidak ditemukan", "alert-circle");
     orders[index] = order;

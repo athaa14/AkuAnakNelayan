@@ -33,25 +33,10 @@ function adminProductName(id) {
 }
 
 function adminSaveOrder(order, message = "Pesanan diperbarui") {
-    const orders = Store.get("orders", makeDummyOrders());
+    const orders = Store.get("orders", []);
     const index = orders.findIndex(item => item.id === order.id);
     if (index < 0) return toast("Pesanan tidak ditemukan", "alert-circle");
     orders[index] = order;
     Store.set("orders", orders);
     toast(message);
-}
-
-function adminRestoreStock(order) {
-    if (!order.stockDeducted || order.stockRestored) return false;
-    const products = Store.get("products", DATA.products);
-    const now = new Date().toISOString();
-    (order.products || []).forEach(item => {
-        const product = products.find(entry => entry.id === Number(item.productId));
-        if (!product) return;
-        product.stock = Number(product.stock || 0) + Number(item.quantity || 0);
-        product.isAvailable = product.stock > 0;
-        product.updatedAt = now;
-    });
-    Store.set("products", products);
-    return true;
 }

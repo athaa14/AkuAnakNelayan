@@ -32,9 +32,5 @@ if (Auth.requireBuyer()) {
         setTimeout(() => location.reload(), 500);
     });
 
-    document.querySelector("#resetData").addEventListener("click", () => {
-        Store.reset(true);
-        if (window.location) location.reload();
-    });
     document.querySelector("#logoutButton").addEventListener("click", () => Auth.logout());
 }

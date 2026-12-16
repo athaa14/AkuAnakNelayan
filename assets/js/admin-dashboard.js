@@ -3,7 +3,7 @@ if (adminReady) {
     const users = Store.get("users", DATA.users);
     const sellers = Store.get("sellers", DATA.sellers);
     const products = Store.get("products", DATA.products);
-    const orders = Store.get("orders", makeDummyOrders());
+    const orders = Store.get("orders", []);
     const lowStock = products.filter(product => Number(product.stock) <= 5);
 
     document.querySelector("#dashboardGreeting").textContent = `Halo, ${adminUser.name}. Berikut ringkasan seluruh marketplace.`;

@@ -19,5 +19,7 @@ if (adminReady) {
         toast("Pengaturan disimpan");
     });
 
-    document.querySelector("#resetData").addEventListener("click", () => Store.reset(true));
+    const resetButton = document.querySelector("#resetData");
+    resetButton.disabled = true;
+    resetButton.textContent = "Reset data tidak tersedia";
 }

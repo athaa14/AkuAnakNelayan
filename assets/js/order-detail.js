@@ -3,7 +3,7 @@ if (Auth.requireBuyer()) {
     renderFooter();
 
     const id = new URLSearchParams(location.search).get("id");
-    const orders = Store.get("orders", makeDummyOrders());
+    const orders = Store.get("orders", []);
     const order = orders.find(item => item.id === id && item.userId === Auth.current().id);
     if (!order) {
         location.replace("orders.html");
@@ -78,16 +78,6 @@ if (Auth.requireBuyer()) {
         order.paymentStatus = "Dibatalkan";
         order.history.push({ status: "Pesanan dibatalkan", time: now });
         if (order.stockDeducted && !order.stockRestored) {
-            const products = Store.get("products", DATA.products);
-            order.products.forEach(item => {
-                const product = products.find(entry => entry.id === item.productId);
-                if (product) {
-                    product.stock += item.quantity;
-                    if (order.soldCounted) product.sold = Math.max(0, Number(product.sold || 0) - item.quantity);
-                    product.isAvailable = product.stock > 0;
-                }
-            });
-            Store.set("products", products);
             order.stockDeducted = false;
             order.stockRestored = true;
         }
@@ -97,7 +87,7 @@ if (Auth.requireBuyer()) {
     }
 
     function save() {
-        const allOrders = Store.get("orders", makeDummyOrders());
+        const allOrders = Store.get("orders", []);
         const index = allOrders.findIndex(item => item.id === order.id);
         if (index >= 0) {
             allOrders[index] = order;

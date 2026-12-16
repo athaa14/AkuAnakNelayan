@@ -57,7 +57,7 @@ if (adminReady) {
                     <select class="roleSelect rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-700" data-id="${escapeHTML(String(user.id))}" ${self ? "disabled" : ""} aria-label="Role ${escapeHTML(user.name)}">
                         <option value="buyer" ${user.role === "buyer" ? "selected" : ""}>Buyer</option>
                         <option value="seller" ${user.role === "seller" ? "selected" : ""}>Seller</option>
-                        <option value="admin" ${user.role === "admin" ? "selected" : ""}>Admin</option>
+                        <option value="admin" ${user.role === "admin" ? "selected" : ""} ${user.role !== "admin" ? "disabled" : ""}>Admin</option>
                     </select>
                 </td>
                 <td class="max-w-48 truncate px-4 py-4 text-slate-600">${escapeHTML(shop?.shopName || "-")}</td>

@@ -11,7 +11,7 @@ if (sellerReady && sellerShop) {
     }
 
     function productHasOrders(productId) {
-        return Store.get("orders", makeDummyOrders()).some(order => (order.products || []).some(item => Number(item.productId) === Number(productId)));
+        return Store.get("orders", []).some(order => (order.products || []).some(item => Number(item.productId) === Number(productId)));
     }
 
     function quickRestock(productId) {

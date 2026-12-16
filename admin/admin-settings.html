@@ -12,7 +12,7 @@
         <header class="mt-7 rounded-2xl bg-amber-50 px-5 py-7 sm:px-8">
             <p class="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Area admin</p>
             <h1 class="mt-2 font-heading text-3xl font-extrabold text-slate-900">Pengaturan</h1>
-            <p class="mt-2 text-sm text-slate-600">Atur simulasi transaksi dan data awal marketplace.</p>
+            <p class="mt-2 text-sm text-slate-600">Atur biaya pengiriman dan kebijakan verifikasi toko.</p>
         </header>
         <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 class="font-heading text-lg font-extrabold text-slate-900">Akun admin</h2>
@@ -24,12 +24,12 @@
                 <label class="text-xs font-bold text-slate-600">Biaya pengiriman per toko (Rp)<input name="shippingCostPerStore" type="number" min="1" step="500" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800"></label>
                 <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm"><input name="requireVerification" type="checkbox" class="mt-0.5 h-4 w-4 accent-teal-700"><span><strong class="block text-slate-900">Sembunyikan produk toko belum terverifikasi</strong><span class="mt-1 block text-xs text-slate-500">Jika aktif, produk dari toko yang belum diverifikasi tidak tampil di katalog pembeli.</span></span></label>
             </div>
-            <div class="mt-6 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-slate-500">Pengaturan disimpan di LocalStorage browser ini.</p><button class="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800" type="submit">Simpan pengaturan</button></div>
+            <div class="mt-6 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-slate-500">Pengaturan disimpan ke MySQL.</p><button class="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800" type="submit">Simpan pengaturan</button></div>
         </form>
         <section class="mt-6 rounded-2xl border border-rose-200 bg-white p-5 shadow-sm sm:p-6">
-            <h2 class="font-heading text-lg font-extrabold text-slate-900">Reset data dummy</h2>
-            <p class="mt-1 text-sm text-slate-500">Mengembalikan seluruh produk, akun, pesanan, ulasan, kategori, konten, dan pengaturan ke data awal. Sesi login akan dihapus.</p>
-            <button id="resetData" class="mt-4 rounded-lg border border-rose-200 px-5 py-2.5 text-sm font-bold text-rose-700 transition hover:bg-rose-50">Reset semua data</button>
+            <h2 class="font-heading text-lg font-extrabold text-slate-900">Data tersimpan</h2>
+            <p class="mt-1 text-sm text-slate-500">Data MySQL yang sudah ada tidak dapat direset dari aplikasi. Seeder hanya menambahkan data awal yang belum tersedia.</p>
+            <button id="resetData" class="mt-4 rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-500" disabled>Reset data tidak tersedia</button>
         </section>
     </main>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/storage.js"></script><script src="../assets/js/auth.js"></script>

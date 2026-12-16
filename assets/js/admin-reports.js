@@ -7,7 +7,7 @@ if (adminReady) {
     sellerSelect.innerHTML = `<option value="Semua">Semua toko</option>` + Store.get("sellers", DATA.sellers).map(seller => `<option value="${escapeHTML(String(seller.id))}">${escapeHTML(seller.shopName)}</option>`).join("");
 
     function periodOrders() {
-        const orders = Store.get("orders", makeDummyOrders()).filter(adminPaid);
+        const orders = Store.get("orders", []).filter(adminPaid);
         const range = rangeSelect.value;
         if (range === "Semua") return orders;
         const days = Number(range);

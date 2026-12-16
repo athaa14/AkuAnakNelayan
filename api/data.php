@@ -1,0 +1,611 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/bootstrap.php';
+
+function jsonValue(mixed $value): mixed
+{
+    if (is_string($value)) {
+        $decoded = json_decode($value, true);
+        if (json_last_error() === JSON_ERROR_NONE) {
+            return $decoded;
+        }
+    }
+    return $value;
+}
+
+function numericId(mixed $id): int|string
+{
+    return ctype_digit((string)$id) ? (int)$id : (string)$id;
+}
+
+function snapshot(PDO $pdo): array
+{
+    $user = currentUser();
+    $role = $user['role'] ?? '';
+    $products = [];
+    if ($role === 'admin') {
+        $productRows = $pdo->query('SELECT * FROM products ORDER BY id')->fetchAll();
+    } elseif ($role === 'seller') {
+        $statement = $pdo->prepare(
+            'SELECT * FROM products WHERE is_published = 1 OR seller_id = ? ORDER BY id'
+        );
+        $statement->execute([(int)($user['sellerId'] ?? 0)]);
+        $productRows = $statement->fetchAll();
+    } else {
+        $productRows = $pdo->query('SELECT * FROM products WHERE is_published = 1 ORDER BY id')->fetchAll();
+    }
+    foreach ($productRows as $row) {
+        $products[] = [
+            'id' => (int)$row['id'], 'name' => $row['name'], 'category' => $row['category'],
+            'price' => (float)$row['price'], 'stock' => (float)$row['stock'], 'stockUnit' => $row['stock_unit'],
+            'freshness' => $row['freshness'], 'catchDate' => $row['catch_date'],
+            'catchTime' => substr((string)$row['catch_time'], 0, 5), 'catchLocation' => $row['catch_location'],
+            'description' => $row['description'], 'image' => $row['image'],
+            'proofImages' => jsonValue($row['proof_images']) ?: [$row['image']],
+            'sellerId' => (int)$row['seller_id'], 'isPublished' => (bool)$row['is_published'],
+            'isAvailable' => (float)$row['stock'] > 0, 'rating' => (float)$row['rating'], 'sold' => (int)$row['sold'],
+        ];
+    }
+    $sellers = [];
+    foreach ($pdo->query('SELECT * FROM sellers ORDER BY id')->fetchAll() as $row) {
+        $sellers[] = [
+            'id' => (int)$row['id'], 'ownerUserId' => numericId($row['owner_user_id']),
+            'shopName' => $row['shop_name'], 'ownerName' => $row['owner_name'], 'location' => $row['location'],
+            'phone' => $row['phone'], 'rating' => (float)$row['rating'], 'totalProducts' => (int)$row['total_products'],
+            'isVerified' => (bool)$row['is_verified'], 'description' => $row['description'], 'image' => $row['image'],
+            'joinedAt' => $row['joined_at'],
+        ];
+    }
+    $users = [];
+    if ($role === 'admin' || $role === 'seller') {
+        $sellerBuyerIds = [];
+        if ($role === 'seller') {
+            $buyerStatement = $pdo->prepare('SELECT DISTINCT user_id FROM orders WHERE seller_id = ?');
+            $buyerStatement->execute([(int)($user['sellerId'] ?? 0)]);
+            $sellerBuyerIds = array_fill_keys(
+                array_map('strval', $buyerStatement->fetchAll(PDO::FETCH_COLUMN)),
+                true
+            );
+        }
+        $userRows = $pdo->query(
+            'SELECT u.id, u.name, u.email, u.phone, u.address, u.profile_image, u.role, u.is_active, s.id AS seller_id
+             FROM users u LEFT JOIN sellers s ON s.owner_user_id = u.id ORDER BY u.created_at'
+        )->fetchAll();
+        foreach ($userRows as $row) {
+            $data = [
+                'id' => numericId($row['id']), 'name' => $row['name'], 'email' => $row['email'],
+                'phone' => $row['phone'], 'address' => $row['address'], 'profileImage' => $row['profile_image'],
+                'role' => $row['role'], 'isActive' => (bool)$row['is_active'],
+            ];
+            if ($row['seller_id'] !== null) {
+                $data['sellerId'] = (int)$row['seller_id'];
+            }
+            if ($role === 'seller') {
+                $visibleFields = ['id', 'name', 'role', 'sellerId'];
+                if (isset($sellerBuyerIds[(string)$row['id']])) {
+                    $visibleFields[] = 'phone';
+                }
+                $users[] = array_intersect_key($data, array_flip($visibleFields));
+            } else {
+                $users[] = $data;
+            }
+        }
+        if ($role === 'admin') {
+            $users[] = [
+                'id' => 'admin', 'name' => 'Administrator',
+                'email' => (string)(getenv('APP_ADMIN_EMAIL') ?: ''), 'phone' => '',
+                'address' => '', 'profileImage' => '', 'role' => 'admin', 'isActive' => true,
+            ];
+        }
+    } elseif ($user) {
+        $users[] = $user;
+    }
+    $reviews = [];
+    foreach ($pdo->query('SELECT * FROM reviews ORDER BY id')->fetchAll() as $row) {
+        $reviews[] = [
+            'id' => (int)$row['id'], 'productId' => (int)$row['product_id'],
+            'userId' => $row['user_id'] === null ? null : numericId($row['user_id']),
+            'userName' => $row['user_name'], 'rating' => (int)$row['rating'], 'comment' => $row['comment'],
+            'date' => $row['review_date'], 'image' => $row['image'],
+        ];
+    }
+
+    $orders = [];
+    if ($role === 'admin') {
+        $statement = $pdo->query('SELECT * FROM orders ORDER BY created_at DESC');
+    } elseif ($role === 'seller') {
+        $statement = $pdo->prepare('SELECT * FROM orders WHERE seller_id = ? ORDER BY created_at DESC');
+        $statement->execute([(int)($user['sellerId'] ?? 0)]);
+    } elseif ($user) {
+        $statement = $pdo->prepare('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC');
+        $statement->execute([(string)$user['id']]);
+    } else {
+        $statement = null;
+    }
+    foreach ($statement ? $statement->fetchAll() : [] as $row) {
+        $items = $pdo->prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id');
+        $items->execute([$row['id']]);
+        $history = $pdo->prepare('SELECT status, changed_at FROM order_history WHERE order_id = ? ORDER BY id');
+        $history->execute([$row['id']]);
+        $orders[] = [
+            'id' => $row['id'], 'userId' => numericId($row['user_id']), 'sellerId' => (int)$row['seller_id'],
+            'products' => array_map(static fn(array $item): array => [
+                'productId' => (int)$item['product_id'], 'sellerId' => (int)$item['seller_id'],
+                'name' => $item['product_name'], 'price' => (float)$item['price'],
+                'quantity' => (float)$item['quantity'], 'subtotal' => (float)$item['subtotal'],
+            ], $items->fetchAll()),
+            'shippingAddress' => $row['shipping_address'], 'paymentMethod' => $row['payment_method'],
+            'note' => $row['note'], 'subtotal' => (float)$row['subtotal'],
+            'shippingCost' => (float)$row['shipping_cost'], 'total' => (float)$row['total'],
+            'status' => $row['status'], 'stockDeducted' => (bool)$row['stock_deducted'],
+            'checkoutId' => $row['checkout_id'], 'checkoutTotal' => (int)$row['checkout_total'],
+            'receiptCode' => $row['receipt_code'], 'paymentStatus' => $row['payment_status'],
+            'paidAt' => $row['paid_at'], 'soldCounted' => (bool)$row['sold_counted'],
+            'createdAt' => str_replace(' ', 'T', $row['created_at']),
+            'history' => array_map(static fn(array $entry): array => [
+                'status' => $entry['status'], 'time' => str_replace(' ', 'T', $entry['changed_at']),
+            ], $history->fetchAll()),
+        ];
+    }
+
+    $cart = [];
+    $wishlist = [];
+    if ($user && $role === 'buyer') {
+        $statement = $pdo->prepare('SELECT product_id, quantity FROM cart_items WHERE user_id = ?');
+        $statement->execute([(string)$user['id']]);
+        $cart = array_map(static fn(array $row): array => [
+            'productId' => (int)$row['product_id'], 'quantity' => (float)$row['quantity'],
+        ], $statement->fetchAll());
+        $statement = $pdo->prepare('SELECT product_id FROM wishlist_items WHERE user_id = ?');
+        $statement->execute([(string)$user['id']]);
+        $wishlist = array_map(static fn(array $row): int => (int)$row['product_id'], $statement->fetchAll());
+    }
+
+    $settingsQuery = $pdo->prepare('SELECT setting_value FROM site_settings WHERE setting_key=?');
+    $settingsQuery->execute(['siteSettings']);
+    $settings = $settingsQuery->fetchColumn();
+    $contentQuery = $pdo->prepare('SELECT content_value FROM site_content WHERE content_key=?');
+    $contentQuery->execute(['siteContent']);
+    $content = $contentQuery->fetchColumn();
+    return [
+        'categories' => array_column($pdo->query('SELECT name FROM categories ORDER BY name')->fetchAll(), 'name'),
+        'products' => $products, 'sellers' => $sellers, 'users' => $users, 'reviews' => $reviews,
+        'orders' => $orders, 'cart' => $cart, 'wishlist' => $wishlist,
+        'siteSettings' => jsonValue($settings) ?: [], 'siteContent' => jsonValue($content) ?: [],
+        'currentUser' => $user,
+        'csrfToken' => $user ? ($_SESSION['csrf_token'] ?? null) : null,
+    ];
+}
+
+function saveProduct(PDO $pdo, array $product, array $user): void
+{
+    $id = filter_var($product['id'] ?? null, FILTER_VALIDATE_INT);
+    $sellerId = filter_var($product['sellerId'] ?? null, FILTER_VALIDATE_INT);
+    $seller = (int)($user['sellerId'] ?? 0);
+    if ($id === false || $sellerId === false || ($user['role'] === 'seller' && $sellerId !== $seller)) {
+        respond(['error' => 'Akses atau ID produk tidak valid.'], 403);
+    }
+    $name = trim((string)($product['name'] ?? ''));
+    $category = trim((string)($product['category'] ?? ''));
+    $price = filter_var($product['price'] ?? null, FILTER_VALIDATE_INT);
+    $stock = filter_var($product['stock'] ?? null, FILTER_VALIDATE_FLOAT);
+    $image = trim((string)($product['image'] ?? ''));
+    $date = (string)($product['catchDate'] ?? '');
+    $time = (string)($product['catchTime'] ?? '');
+    $stockUnit = (string)($product['stockUnit'] ?? 'kg');
+    $freshness = (string)($product['freshness'] ?? 'Segar');
+    $catchLocation = trim((string)($product['catchLocation'] ?? ''));
+    $description = (string)($product['description'] ?? '');
+    $validDate = DateTime::createFromFormat('!Y-m-d', $date);
+    $dateErrors = DateTime::getLastErrors();
+    $validTime = DateTime::createFromFormat('!H:i', $time);
+    $timeErrors = DateTime::getLastErrors();
+    $proofImages = $product['proofImages'] ?? [$image];
+    $validProofImages = is_array($proofImages) && count($proofImages) <= 6;
+    if ($validProofImages) {
+        foreach ($proofImages as $proofImage) {
+            if (!is_string($proofImage) || strlen($proofImage) > 500 || !isValidProductImageReference($proofImage)) {
+                $validProofImages = false;
+                break;
+            }
+        }
+    }
+    if ($name === '' || strlen($name) > 80 || $price === false || $price < 1 || $stock === false || $stock < 0
+        || !in_array($stockUnit, ['kg', 'ton'], true)
+        || !in_array($freshness, ['Sangat Segar', 'Segar', 'Perlu Segera Diolah'], true)
+        || !$validDate || $validDate->format('Y-m-d') !== $date
+        || ($dateErrors !== false && ($dateErrors['warning_count'] || $dateErrors['error_count']))
+        || !$validTime || $validTime->format('H:i') !== $time
+        || ($timeErrors !== false && ($timeErrors['warning_count'] || $timeErrors['error_count']))
+        || $catchLocation === '' || strlen($catchLocation) > 120 || strlen($description) > 600
+        || !isValidProductImageReference($image) || strlen($image) > 500 || !$validProofImages) {
+        respond(['error' => 'Data produk tidak valid.'], 422);
+    }
+    $values = [
+        $name, $category, $price, $stock, $stockUnit,
+        $freshness, $date, $time . ':00',
+        $catchLocation, $description, $image,
+        json_encode($proofImages, JSON_THROW_ON_ERROR), $sellerId,
+        array_key_exists('isPublished', $product) ? (!empty($product['isPublished']) ? 1 : 0) : 1,
+        (float)($product['rating'] ?? 0), (int)($product['sold'] ?? 0),
+    ];
+    if ($id > 0) {
+        $owner = $pdo->prepare('SELECT seller_id FROM products WHERE id = ?');
+        $owner->execute([$id]);
+        $existingSeller = $owner->fetchColumn();
+        if ($existingSeller !== false && $user['role'] === 'seller' && (int)$existingSeller !== $seller) {
+            respond(['error' => 'Produk bukan milik toko Anda.'], 403);
+        }
+        $statement = $pdo->prepare(
+            'INSERT INTO products
+             (id, name, category, price, stock, stock_unit, freshness, catch_date, catch_time, catch_location,
+              description, image, proof_images, seller_id, is_published, rating, sold)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE name=VALUES(name), category=VALUES(category), price=VALUES(price),
+             stock=VALUES(stock), stock_unit=VALUES(stock_unit), freshness=VALUES(freshness), catch_date=VALUES(catch_date),
+             catch_time=VALUES(catch_time), catch_location=VALUES(catch_location), description=VALUES(description),
+             image=VALUES(image), proof_images=VALUES(proof_images), is_published=VALUES(is_published), updated_at=CURRENT_TIMESTAMP'
+        );
+        $statement->execute(array_merge([$id], $values));
+    }
+}
+
+function persist(PDO $pdo, string $key, mixed $value, array $user): void
+{
+    $role = $user['role'] ?? '';
+    if ($key === 'currentUser') {
+        return;
+    }
+    if ($key === 'products') {
+        if (!is_array($value) || !in_array($role, ['admin', 'seller'], true)) respond(['error' => 'Akses perubahan produk ditolak.'], 403);
+        $pdo->beginTransaction();
+        try {
+            $presentIds = [];
+            foreach ($value as $item) {
+                if (!is_array($item)) continue;
+                if ($role === 'seller' && (int)($item['sellerId'] ?? 0) !== (int)($user['sellerId'] ?? 0)) continue;
+                if (!empty($item['id'])) $presentIds[(int)$item['id']] = true;
+                saveProduct($pdo, $item, $user);
+            }
+            if ($role === 'seller') {
+                $owned = $pdo->prepare('SELECT id FROM products WHERE seller_id=?');
+                $owned->execute([(int)$user['sellerId']]);
+                $delete = $pdo->prepare('DELETE FROM products WHERE id=? AND seller_id=?');
+                foreach ($owned->fetchAll(PDO::FETCH_COLUMN) as $id) {
+                    if (!isset($presentIds[(int)$id])) $delete->execute([(int)$id, (int)$user['sellerId']]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        return;
+    }
+    if (in_array($key, ['siteSettings', 'siteContent', 'categories'], true) && $role !== 'admin') {
+        respond(['error' => 'Hanya admin yang dapat mengubah pengaturan situs.'], 403);
+    }
+    if ($key === 'categories') {
+        if (!is_array($value) || !$value || count($value) > 100) respond(['error' => 'Kategori tidak valid.'], 422);
+        $categoryNames = array_map(static fn(mixed $category): string => trim((string)$category), $value);
+        if (count(array_unique(array_map('strtolower', $categoryNames))) !== count($categoryNames)
+            || array_filter($categoryNames, static fn(string $category): bool => $category === '' || strlen($category) > 60)) {
+            respond(['error' => 'Nama kategori tidak valid atau duplikat.'], 422);
+        }
+        $pdo->beginTransaction();
+        try {
+            $insert = $pdo->prepare('INSERT IGNORE INTO categories (name) VALUES (?)');
+            foreach ($categoryNames as $category) $insert->execute([$category]);
+            $present = array_fill_keys($categoryNames, true);
+            foreach ($pdo->query('SELECT name FROM categories')->fetchAll(PDO::FETCH_COLUMN) as $category) {
+                if (!isset($present[(string)$category])) {
+                    $delete = $pdo->prepare('DELETE FROM categories WHERE name=?');
+                    $delete->execute([$category]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        return;
+    }
+    if ($key === 'siteSettings' || $key === 'siteContent') {
+        $table = $key === 'siteSettings' ? 'site_settings' : 'site_content';
+        $column = $key === 'siteSettings' ? 'setting_key' : 'content_key';
+        $valueColumn = $key === 'siteSettings' ? 'setting_value' : 'content_value';
+        $statement = $pdo->prepare("INSERT INTO {$table} ({$column}, {$valueColumn}) VALUES (?, ?)
+            ON DUPLICATE KEY UPDATE {$valueColumn}=VALUES({$valueColumn})");
+        $statement->execute([$key, json_encode($value, JSON_THROW_ON_ERROR)]);
+        return;
+    }
+    if ($key === 'cart' || $key === 'wishlist') {
+        if ($role !== 'buyer' || !is_array($value)) respond(['error' => 'Keranjang hanya tersedia untuk pembeli.'], 403);
+        $pdo->beginTransaction();
+        try {
+            $table = $key === 'cart' ? 'cart_items' : 'wishlist_items';
+            $userId = (string)$user['id'];
+            $delete = $pdo->prepare("DELETE FROM {$table} WHERE user_id = ?");
+            $delete->execute([$userId]);
+            if ($key === 'cart') {
+                $insert = $pdo->prepare('INSERT INTO cart_items (user_id, product_id, quantity) VALUES (?, ?, ?)');
+                foreach ($value as $item) {
+                    $productId = filter_var($item['productId'] ?? null, FILTER_VALIDATE_INT);
+                    $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_FLOAT);
+                    if ($productId && $quantity !== false && $quantity > 0 && $quantity <= 10000) {
+                        $insert->execute([$userId, $productId, $quantity]);
+                    }
+                }
+            } else {
+                $insert = $pdo->prepare('INSERT IGNORE INTO wishlist_items (user_id, product_id) VALUES (?, ?)');
+                foreach ($value as $productId) {
+                    $productId = filter_var($productId, FILTER_VALIDATE_INT);
+                    if ($productId) $insert->execute([$userId, $productId]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $error;
+        }
+        return;
+    }
+    if ($key === 'users') {
+        if (!is_array($value) || !in_array($role, ['admin', 'buyer', 'seller'], true)) {
+            respond(['error' => 'Akses perubahan akun ditolak.'], 403);
+        }
+        $pdo->beginTransaction();
+        $update = $pdo->prepare('UPDATE users SET name=?, email=?, phone=?, address=?, profile_image=?, is_active=? WHERE id=?');
+        $roleUpdate = $pdo->prepare('UPDATE users SET role=? WHERE id=?');
+        foreach ($value as $item) {
+            if (!is_array($item)) continue;
+            $id = (string)($item['id'] ?? '');
+            if ($role === 'admin' && $id === 'admin') continue;
+            if ($role !== 'admin' && $id !== (string)$user['id']) continue;
+            $email = strtolower(trim((string)($item['email'] ?? (($id === (string)$user['id']) ? ($user['email'] ?? '') : ''))));
+            if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190)) {
+                respond(['error' => 'Format email tidak valid.'], 422);
+            }
+            $adminEmail = strtolower((string)(getenv('APP_ADMIN_EMAIL') ?: ''));
+            if ($email !== '' && $adminEmail !== '' && hash_equals($adminEmail, $email)) {
+                respond(['error' => 'Email admin dicadangkan untuk autentikasi server.'], 409);
+            }
+            $update->execute([
+                substr(trim((string)($item['name'] ?? '')), 0, 120), $email, substr(trim((string)($item['phone'] ?? '')), 0, 30),
+                substr(trim((string)($item['address'] ?? (($id === (string)$user['id']) ? ($user['address'] ?? '') : ''))), 0, 500),
+                substr((string)($item['profileImage'] ?? (($id === (string)$user['id']) ? ($user['profileImage'] ?? '') : '')), 0, 500),
+                $role === 'admin' && array_key_exists('isActive', $item) && empty($item['isActive']) ? 0 : 1, $id,
+            ]);
+            if ($role === 'admin' && in_array(($item['role'] ?? ''), ['buyer', 'seller'], true)) {
+                $roleUpdate->execute([$item['role'], $id]);
+            }
+            if ($id === (string)($user['id'] ?? '')) {
+                $_SESSION['user'] = array_merge($user, [
+                    'name' => (string)($item['name'] ?? $user['name']),
+                    'email' => $email ?: $user['email'],
+                    'phone' => (string)($item['phone'] ?? $user['phone']),
+                    'address' => (string)($item['address'] ?? $user['address']),
+                    'profileImage' => (string)($item['profileImage'] ?? $user['profileImage']),
+                ]);
+            }
+        }
+        if ($role === 'admin') {
+            $present = array_fill_keys(array_map(static fn(array $item): string => (string)($item['id'] ?? ''), $value), true);
+            $allUsers = $pdo->query("SELECT id FROM users WHERE is_active = 1")->fetchAll(PDO::FETCH_COLUMN);
+            $disable = $pdo->prepare('UPDATE users SET is_active = 0 WHERE id = ?');
+            foreach ($allUsers as $id) {
+                if (!isset($present[(string)$id])) $disable->execute([(string)$id]);
+            }
+        }
+        $pdo->commit();
+        return;
+    }
+    if ($key === 'sellers') {
+        if (!is_array($value) || !in_array($role, ['admin', 'seller'], true)) respond(['error' => 'Akses toko ditolak.'], 403);
+        $pdo->beginTransaction();
+        $insert = $pdo->prepare(
+            'INSERT INTO sellers (id,owner_user_id,shop_name,owner_name,location,phone,rating,total_products,is_verified,description,image,joined_at)
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+             ON DUPLICATE KEY UPDATE shop_name=VALUES(shop_name),owner_name=VALUES(owner_name),location=VALUES(location),
+             phone=VALUES(phone),description=VALUES(description),image=VALUES(image),is_verified=VALUES(is_verified)'
+        );
+        $update = $pdo->prepare(
+            'UPDATE sellers SET shop_name=?, owner_name=?, location=?, phone=?, description=?, image=? WHERE id=?'
+        );
+        foreach ($value as $item) {
+            if (!is_array($item)) continue;
+            $id = (int)($item['id'] ?? 0);
+            if ($role === 'seller' && $id !== (int)($user['sellerId'] ?? 0)) continue;
+            $values = [
+                $id, (string)($item['ownerUserId'] ?? ''), substr((string)($item['shopName'] ?? ''), 0, 120),
+                substr((string)($item['ownerName'] ?? ''), 0, 120), substr((string)($item['location'] ?? ''), 0, 160),
+                substr((string)($item['phone'] ?? ''), 0, 30), (float)($item['rating'] ?? 0),
+                (int)($item['totalProducts'] ?? 0), $role === 'admin' && !empty($item['isVerified']) ? 1 : 0,
+                substr((string)($item['description'] ?? ''), 0, 1000), substr((string)($item['image'] ?? ''), 0, 500),
+                $item['joinedAt'] ?? null,
+            ];
+            if ($role === 'admin') {
+                $insert->execute($values);
+            } else {
+                $update->execute([
+                    $values[2], $values[3], $values[4], $values[5], $values[9], $values[10], $id,
+                ]);
+            }
+        }
+        $pdo->commit();
+        return;
+    }
+    if ($key === 'reviews') {
+        if (!is_array($value) || !in_array($role, ['admin', 'buyer'], true)) respond(['error' => 'Akses ulasan ditolak.'], 403);
+        $pdo->beginTransaction();
+        $insert = $pdo->prepare(
+            'INSERT INTO reviews (id, product_id, user_id, user_name, rating, comment, review_date, image)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE rating=VALUES(rating), comment=VALUES(comment), image=VALUES(image)'
+        );
+        foreach ($value as $item) {
+            if (!is_array($item)) continue;
+            $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT);
+            $rating = filter_var($item['rating'] ?? null, FILTER_VALIDATE_INT);
+            if (!$id || !$rating || $rating < 1 || $rating > 5) continue;
+            if ($role === 'buyer') {
+                $owner = $pdo->prepare('SELECT user_id FROM reviews WHERE id=?');
+                $owner->execute([$id]);
+                $reviewOwner = $owner->fetchColumn();
+                if ($reviewOwner !== false && (string)$reviewOwner !== (string)$user['id']) {
+                    respond(['error' => 'Ulasan ini tidak dapat diubah oleh akun Anda.'], 403);
+                }
+                if ($reviewOwner === false) {
+                    $purchase = $pdo->prepare(
+                        "SELECT 1 FROM orders o JOIN order_items i ON i.order_id=o.id
+                         WHERE o.user_id=? AND o.status='Selesai' AND i.product_id=? LIMIT 1"
+                    );
+                    $purchase->execute([(string)$user['id'], (int)($item['productId'] ?? 0)]);
+                    if (!$purchase->fetchColumn()) continue;
+                }
+            }
+            $insert->execute([
+                $id, (int)($item['productId'] ?? 0), $role === 'buyer' ? (string)$user['id'] : null,
+                $role === 'buyer' ? $user['name'] : substr((string)($item['userName'] ?? ''), 0, 120),
+                $rating, substr((string)($item['comment'] ?? ''), 0, 1000),
+                (string)($item['date'] ?? date('Y-m-d')), $item['image'] ?? null,
+            ]);
+        }
+        if ($role === 'admin') {
+            $present = array_fill_keys(array_map(static fn(array $item): string => (string)($item['id'] ?? ''), $value), true);
+            $existing = $pdo->query('SELECT id FROM reviews')->fetchAll(PDO::FETCH_COLUMN);
+            $delete = $pdo->prepare('DELETE FROM reviews WHERE id=?');
+            foreach ($existing as $id) {
+                if (!isset($present[(string)$id])) $delete->execute([$id]);
+            }
+        }
+        $pdo->commit();
+        return;
+    }
+    if ($key === 'orders') {
+        if (!is_array($value) || !in_array($role, ['admin', 'buyer', 'seller'], true)) respond(['error' => 'Akses pesanan ditolak.'], 403);
+        $pdo->beginTransaction();
+        $update = $pdo->prepare(
+            "UPDATE orders SET status=?, payment_status=CASE
+                WHEN ?='Dibatalkan' THEN 'Dibatalkan'
+                WHEN ?='Selesai' AND payment_method='COD' THEN 'Dibayar' ELSE payment_status END,
+                paid_at=CASE WHEN ?='Selesai' AND payment_method='COD' THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END
+             WHERE id=? AND user_id=? AND (?<>'Dibatalkan' OR status='Belum Dibayar'
+                OR (status='Dikemas' AND payment_method='COD' AND payment_status<>'Dibayar'))"
+        );
+        $historyInsert = $pdo->prepare('INSERT INTO order_history (order_id,status,changed_at) VALUES (?,?,?)');
+        foreach ($value as $item) {
+            if (!is_array($item) || empty($item['id'])) continue;
+            $id = (string)$item['id'];
+            $newStatus = substr((string)($item['status'] ?? ''), 0, 40);
+            if ($role !== 'admin') {
+                $currentQuery = $pdo->prepare('SELECT status, seller_id, user_id, payment_method, payment_status FROM orders WHERE id=?');
+                $currentQuery->execute([$id]);
+                $before = $currentQuery->fetch();
+                if (!$before) continue;
+                if ($role === 'buyer') {
+                    $canCancel = $before['status'] === 'Belum Dibayar'
+                        || ($before['status'] === 'Dikemas' && $before['payment_method'] === 'COD'
+                            && $before['payment_status'] !== 'Dibayar');
+                    if ((string)$before['user_id'] !== (string)$user['id'] || $newStatus !== 'Dibatalkan' || !$canCancel) continue;
+                } else {
+                    if ((int)$before['seller_id'] !== (int)$user['sellerId']) continue;
+                    $nextStatuses = ['Dikemas' => 'Dikirim', 'Dikirim' => 'Dalam Perjalanan', 'Dalam Perjalanan' => 'Selesai'];
+                    if (($nextStatuses[$before['status']] ?? null) !== $newStatus) continue;
+                }
+            }
+            $changed = false;
+            if ($role === 'buyer') {
+                $update->execute([$newStatus, $newStatus, $newStatus, $newStatus, $id, (string)$user['id'], $newStatus]);
+                $changed = $update->rowCount() > 0;
+            } elseif ($role === 'admin') {
+                $statement = $pdo->prepare(
+                    "UPDATE orders SET status=?, payment_status=CASE
+                        WHEN ?='Dibatalkan' THEN 'Dibatalkan'
+                        WHEN ?='Dibayar' THEN 'Dibayar'
+                        WHEN ?='Selesai' AND payment_method='COD' THEN 'Dibayar' ELSE payment_status END,
+                        paid_at=CASE WHEN ?='Dibayar' OR (?='Selesai' AND payment_method='COD')
+                            THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END
+                     WHERE id=?"
+                );
+                $paymentStatus = (string)($item['paymentStatus'] ?? '');
+                $statement->execute([$newStatus, $newStatus, $paymentStatus, $newStatus, $paymentStatus, $newStatus, $id]);
+                $changed = $statement->rowCount() > 0;
+            } else {
+                $statement = $pdo->prepare(
+                    "UPDATE orders SET status=?, payment_status=CASE
+                        WHEN ?='Dibatalkan' THEN 'Dibatalkan'
+                        WHEN ?='Selesai' AND payment_method='COD' THEN 'Dibayar' ELSE payment_status END,
+                        paid_at=CASE WHEN ?='Selesai' AND payment_method='COD' THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END
+                     WHERE id=? AND seller_id=?"
+                );
+                $statement->execute([$newStatus, $newStatus, $newStatus, $newStatus, $id, (int)$user['sellerId']]);
+                $changed = $statement->rowCount() > 0;
+            }
+            if ($changed) {
+                $orderQuery = $pdo->prepare('SELECT status, stock_deducted, sold_counted, seller_id FROM orders WHERE id=?');
+                $orderQuery->execute([$id]);
+                $currentOrder = $orderQuery->fetch();
+                if ($currentOrder && $currentOrder['status'] === 'Dibatalkan' && (bool)$currentOrder['stock_deducted']) {
+                    $itemQuery = $pdo->prepare('SELECT product_id, quantity FROM order_items WHERE order_id=?');
+                    $itemQuery->execute([$id]);
+                    $restore = $pdo->prepare('UPDATE products SET stock=stock+? WHERE id=?');
+                    $reduceSold = $pdo->prepare('UPDATE products SET sold=GREATEST(0,sold-?) WHERE id=?');
+                    foreach ($itemQuery->fetchAll() as $orderItem) {
+                        $restore->execute([$orderItem['quantity'], $orderItem['product_id']]);
+                        if ((bool)$currentOrder['sold_counted']) $reduceSold->execute([$orderItem['quantity'], $orderItem['product_id']]);
+                    }
+                    $pdo->prepare('UPDATE orders SET stock_deducted=0,sold_counted=0 WHERE id=?')->execute([$id]);
+                }
+                if ($role !== 'buyer' && !empty($item['soldCounted'])) {
+                    $mark = $pdo->prepare('UPDATE orders SET sold_counted=1 WHERE id=? AND sold_counted=0');
+                    $mark->execute([$id]);
+                    if ($mark->rowCount() > 0) {
+                        $itemQuery = $pdo->prepare('SELECT product_id, quantity FROM order_items WHERE order_id=?');
+                        $itemQuery->execute([$id]);
+                        $increment = $pdo->prepare('UPDATE products SET sold=sold+? WHERE id=?');
+                        foreach ($itemQuery->fetchAll() as $orderItem) $increment->execute([$orderItem['quantity'], $orderItem['product_id']]);
+                    }
+                }
+                $historyInsert->execute([$id, $newStatus, date('Y-m-d H:i:s')]);
+            }
+        }
+        $pdo->commit();
+        return;
+    }
+    respond(['error' => 'Jenis data tidak didukung.'], 422);
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    try {
+        if (currentUser()) requireLogin();
+        respond(snapshot(database()));
+    } catch (PDOException $error) {
+        error_log('Data snapshot failed: ' . $error->getMessage());
+        respond(['error' => 'Data MySQL belum siap. Jalankan database/schema.sql dan database/seed.php.'], 503);
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
+    $user = requireLogin();
+    requireCsrf();
+    $input = requestJson();
+    $key = (string)($input['key'] ?? '');
+    if (!preg_match('/^[A-Za-z][A-Za-z0-9]{0,40}$/D', $key) || !array_key_exists('value', $input)) {
+        respond(['error' => 'Permintaan perubahan data tidak valid.'], 400);
+    }
+    try {
+        persist(database(), $key, $input['value'], $user);
+        respond(['saved' => true]);
+    } catch (PDOException $error) {
+        if (database()->inTransaction()) database()->rollBack();
+        error_log('Data update failed: ' . $error->getMessage());
+        respond(['error' => 'Perubahan tidak dapat disimpan. Periksa hubungan dan data yang digunakan.'], 409);
+    } catch (Throwable $error) {
+        if (database()->inTransaction()) database()->rollBack();
+        error_log('Data update failed: ' . $error->getMessage());
+        respond(['error' => 'Perubahan tidak dapat disimpan.'], 500);
+    }
+}
+
+header('Allow: GET, PUT');
+respond(['error' => 'Metode HTTP tidak didukung.'], 405);

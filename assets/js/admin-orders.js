@@ -10,7 +10,7 @@ if (adminReady) {
 
     function renderOrders() {
         const query = search.value.trim().toLowerCase();
-        const orders = Store.get("orders", makeDummyOrders());
+        const orders = Store.get("orders", []);
         const list = orders.filter(order => {
             const buyer = adminFindUser(order.userId);
             const matchesQuery = order.id.toLowerCase().includes(query) || (buyer?.name || "").toLowerCase().includes(query);

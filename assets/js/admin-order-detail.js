@@ -1,6 +1,6 @@
 if (adminReady) {
     const id = decodeURIComponent(new URLSearchParams(location.search).get("id") || "");
-    const orders = Store.get("orders", makeDummyOrders());
+    const orders = Store.get("orders", []);
     const order = orders.find(item => item.id === id);
 
     if (!order) {
@@ -51,6 +51,9 @@ if (adminReady) {
             if (order.status !== "Belum Dibayar" || order.checkoutId) return;
             const time = new Date().toISOString();
             order.status = "Dikemas";
+            order.paymentStatus = "Dibayar";
+            order.paidAt = time;
+            order.soldCounted = true;
             order.history = [...(order.history || []), { status: "Pembayaran dikonfirmasi", time }];
             adminSaveOrder(order, "Pembayaran dikonfirmasi");
             renderDetail();
@@ -59,7 +62,6 @@ if (adminReady) {
         cancelButton.addEventListener("click", () => {
             if (["Selesai", "Dibatalkan"].includes(order.status)) return;
             if (!window.confirm(`Batalkan pesanan ${order.id}?`)) return;
-            const restored = adminRestoreStock(order);
             const time = new Date().toISOString();
             order.status = "Dibatalkan";
             if (order.paymentStatus && order.paymentStatus !== "Dibayar") order.paymentStatus = "Dibatalkan";
@@ -70,7 +72,7 @@ if (adminReady) {
                 const checkoutTotal = activeCheckoutOrders.reduce((sum, item) => sum + Number(item.total || 0), 0);
                 activeCheckoutOrders.forEach(item => { item.checkoutTotal = checkoutTotal; });
             }
-            adminSaveOrder(order, restored ? "Pesanan dibatalkan dan stok dikembalikan" : "Pesanan dibatalkan");
+            adminSaveOrder(order, "Pesanan dibatalkan");
             renderDetail();
         });
 

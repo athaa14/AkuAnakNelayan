@@ -17,7 +17,7 @@ if (Auth.requireBuyer()) {
         });
 
         const current = Auth.current();
-        const all = Store.get("orders", makeDummyOrders()).filter(order => order.userId === current.id);
+        const all = Store.get("orders", []).filter(order => order.userId === current.id);
         const list = all.filter(order => active === "Semua" || order.status === active);
         document.querySelector("#ordersList").innerHTML = list.length ? list.map(order => {
             const product = getProduct(order.products[0].productId);

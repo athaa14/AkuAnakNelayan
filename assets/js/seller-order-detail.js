@@ -75,12 +75,6 @@ if (sellerReady && sellerShop) {
                 order.paidAt = time;
                 order.history.push({ status: "Pembayaran COD diterima", time });
                 if (!order.soldCounted) {
-                    const products = Store.get("products", DATA.products);
-                    order.products.forEach(item => {
-                        const product = products.find(entry => entry.id === Number(item.productId));
-                        if (product) product.sold = Number(product.sold || 0) + Number(item.quantity || 0);
-                    });
-                    Store.set("products", products);
                     order.soldCounted = true;
                 }
             }

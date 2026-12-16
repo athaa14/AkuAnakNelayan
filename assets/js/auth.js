@@ -1,67 +1,38 @@
-const AUTH_BYPASS = location.protocol === "file:" || ["localhost", "127.0.0.1"].includes(location.hostname);
-
-function localTestUser() {
-    const role = location.pathname.includes("/admin/")
-        ? "admin"
-        : location.pathname.includes("/seller/")
-            ? "seller"
-            : "buyer";
-    return DATA.users.find(user => user.role === role) || null;
-}
-
 const Auth = {
     current() {
-        if (AUTH_BYPASS) {
-            const user = localTestUser();
-            return user ? { ...user } : null;
-        }
-        const session = Store.get("currentUser", null);
-        if (!session) return null;
-        const user = Store.get("users", DATA.users).find(item => item.id === session.id);
-        if (!user) return null;
-        if (user.isActive === false) {
-            localStorage.removeItem("currentUser");
-            return null;
-        }
-        return {
-            ...user,
-            ...session,
-            role: user.role || session.role || "buyer",
-            sellerId: user.sellerId ?? session.sellerId ?? null
-        };
+        return Store.get("currentUser", null);
     },
+
     currentSeller() {
         const current = this.current();
         if (!current || current.role !== "seller") return null;
-        return Store.get("sellers", DATA.sellers).find(seller => seller.id === current.sellerId && seller.ownerUserId === current.id) || null;
+        return Store.get("sellers", []).find(seller =>
+            Number(seller.id) === Number(current.sellerId) && String(seller.ownerUserId) === String(current.id)
+        ) || null;
     },
+
     requireLogin() {
-        if (AUTH_BYPASS) return true;
         if (!this.current()) {
             location.href = "../pembeli/login.html";
             return false;
         }
         return true;
     },
+
     requireBuyer() {
-        if (AUTH_BYPASS) return true;
         const current = this.current();
         if (!current) {
             location.href = "../pembeli/login.html";
             return false;
         }
-        if (current.role === "seller") {
-            location.href = "../seller/seller-dashboard.html";
-            return false;
-        }
-        if (current.role === "admin") {
-            location.href = "../admin/admin-dashboard.html";
+        if (current.role !== "buyer") {
+            location.href = current.role === "seller" ? "../seller/seller-dashboard.html" : "../admin/admin-dashboard.html";
             return false;
         }
         return true;
     },
+
     requireAdmin() {
-        if (AUTH_BYPASS) return true;
         const current = this.current();
         if (!current) {
             location.href = "../pembeli/login.html";
@@ -73,8 +44,8 @@ const Auth = {
         }
         return true;
     },
+
     requireSeller() {
-        if (AUTH_BYPASS) return true;
         const current = this.current();
         if (!current) {
             location.href = "../pembeli/login.html";
@@ -86,30 +57,28 @@ const Auth = {
         }
         return true;
     },
-    login(email, password) {
-        const users = Store.get("users", DATA.users);
-        const user = users.find(item => item.email.toLowerCase() === email.trim().toLowerCase());
-        const role = user?.role || "buyer";
-        if (!user || user.isActive === false || password.trim().length < 4 || !["buyer", "seller", "admin"].includes(role)) return null;
-        const session = {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            phone: user.phone,
-            address: user.address,
-            profileImage: user.profileImage,
-            role: user.role || "buyer",
-            sellerId: user.sellerId || null
-        };
-        Store.set("currentUser", session);
-        return session;
+
+    async login(email, password) {
+        try {
+            const response = await fetch("../api/session.php", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const result = await response.json();
+            if (!response.ok) return { error: result.error || "Email atau password tidak valid." };
+            this.acceptSession(result);
+            return { user: result.user };
+        } catch (_) {
+            return { error: "Server MySQL tidak dapat dihubungi. Periksa server PHP dan koneksi database." };
+        }
     },
-    register(form, requestedRole = "buyer") {
-        const users = Store.get("users", DATA.users);
+
+    async register(form, requestedRole = "buyer") {
         const role = requestedRole === "seller" ? "seller" : "buyer";
         const email = String(form.email || "").trim();
         const phone = String(form.phone || "").trim();
-        if (users.some(user => user.email.toLowerCase() === email.toLowerCase())) return { error: "Email sudah digunakan." };
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Format email tidak valid." };
         if (form.password !== form.confirm) return { error: "Konfirmasi password tidak sama." };
         if (String(form.password || "").length < 4) return { error: "Password minimal 4 karakter." };
@@ -117,58 +86,53 @@ const Auth = {
             return { error: "Nama, nomor telepon, dan alamat wajib diisi." };
         }
         if (!/^[0-9+() -]{8,20}$/.test(phone)) return { error: "Format nomor telepon tidak valid." };
-        if (role === "seller") {
-            const description = String(form.description || "").trim();
-            if (
-                !String(form.shopName || "").trim()
-                || description.length < 10
-                || !String(form.location || "").trim()
-            ) {
-                return { error: "Nama toko, deskripsi minimal 10 karakter, dan lokasi toko wajib diisi." };
+        if (role === "seller" && (
+            !String(form.shopName || "").trim()
+            || String(form.description || "").trim().length < 10
+            || !String(form.location || "").trim()
+        )) return { error: "Nama toko, deskripsi minimal 10 karakter, dan lokasi toko wajib diisi." };
+
+        try {
+            const response = await fetch("../api/session.php", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...form, email, phone, role, action: "register" })
+            });
+            const result = await response.json();
+            if (!response.ok) return { error: result.error || "Akun tidak dapat dibuat." };
+            this.acceptSession(result);
+            Store.refresh();
+            return { user: result.user };
+        } catch (_) {
+            return { error: "Server MySQL tidak dapat dihubungi. Periksa server PHP dan koneksi database." };
+        }
+    },
+
+    acceptSession(session) {
+        Store.csrfToken = session.csrfToken || "";
+        Store.state.currentUser = session.user || null;
+    },
+
+    async logout() {
+        const current = this.current();
+        if (current) {
+            try {
+                const response = await fetch("../api/session.php", {
+                    method: "DELETE",
+                    credentials: "same-origin",
+                    headers: { "X-CSRF-Token": Store.csrfToken }
+                });
+                if (!response.ok) {
+                    const result = await response.json();
+                    throw new Error(result.error || "Sesi tidak dapat diakhiri.");
+                }
+            } catch (error) {
+                if (typeof toast === "function") toast(error.message || "Tidak dapat mengakhiri sesi.", "alert-circle");
+                return;
             }
         }
-
-        const id = Math.max(0, ...users.map(user => Number(user.id) || 0)) + 1;
-        const sellerId = role === "seller"
-            ? Math.max(0, ...Store.get("sellers", DATA.sellers).map(seller => Number(seller.id) || 0)) + 1
-            : null;
-        const user = {
-            id,
-            name: form.name.trim(),
-            email,
-            phone,
-            address: String(form.address || "").trim(),
-            profileImage: "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80",
-            role,
-            ...(sellerId ? { sellerId } : {})
-        };
-        users.push(user);
-        Store.set("users", users);
-
-        if (role === "seller") {
-            const sellers = Store.get("sellers", DATA.sellers);
-            sellers.push({
-                id: sellerId,
-                ownerUserId: id,
-                shopName: form.shopName.trim(),
-                ownerName: user.name,
-                location: form.location.trim(),
-                phone: user.phone,
-                rating: 0,
-                totalProducts: 0,
-                isVerified: false,
-                description: form.description.trim(),
-                image: user.profileImage,
-                joinedAt: new Date().toISOString().slice(0, 10)
-            });
-            Store.set("sellers", sellers);
-        }
-
-        Store.set("currentUser", user);
-        return { user };
-    },
-    logout() {
-        localStorage.removeItem("currentUser");
+        Store.state.currentUser = null;
         location.href = "../pembeli/index.html";
     }
 };

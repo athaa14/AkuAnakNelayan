@@ -20,7 +20,7 @@ if (Auth.requireBuyer()) {
         return order.status !== "Belum Dibayar" && order.status !== "Dibatalkan";
     }
 
-    const allOrders = Store.get("orders", makeDummyOrders());
+    const allOrders = Store.get("orders", []);
     const selectedOrders = checkoutOrders(allOrders);
     if (!selectedOrders.length) {
         location.replace("orders.html");
@@ -61,8 +61,8 @@ if (Auth.requireBuyer()) {
         if (paidOrders.length === selectedOrders.length) {
             showSuccess(selectedOrders, selectedOrders[0].receiptCode || "Belum tersedia", total);
         } else {
-            document.querySelector("#simulatePayment").addEventListener("click", () => {
-                const currentOrders = Store.get("orders", makeDummyOrders());
+            document.querySelector("#simulatePayment").addEventListener("click", async event => {
+                const currentOrders = Store.get("orders", []);
                 const groupOrders = checkoutOrders(currentOrders);
                 const unpaidOrders = groupOrders.filter(order => !isPaid(order));
                 if (!unpaidOrders.length) {
@@ -79,33 +79,25 @@ if (Auth.requireBuyer()) {
                     return;
                 }
 
-                const paidAt = new Date().toISOString();
-                const receiptCode = groupOrders.find(order => order.receiptCode)?.receiptCode || `STR-${Date.now()}`;
-                const amountPaid = groupOrders.reduce((sum, order) => sum + Number(order.total || 0), 0);
-                const products = Store.get("products", DATA.products);
-                unpaidOrders.forEach(order => {
-                    order.status = "Dikemas";
-                    order.paymentStatus = "Dibayar";
-                    order.receiptCode = receiptCode;
-                    order.checkoutTotal = amountPaid;
-                    order.paidAt = paidAt;
-                    order.history = [
-                        ...(order.history || []),
-                        { status: "Pembayaran dikonfirmasi", time: paidAt },
-                        { status: "Pesanan dikemas", time: paidAt }
-                    ];
-                    if (!order.soldCounted) {
-                        order.products.forEach(item => {
-                            const product = products.find(entry => entry.id === Number(item.productId));
-                            if (product) product.sold = Number(product.sold || 0) + Number(item.quantity || 0);
-                        });
-                        order.soldCounted = true;
-                    }
-                });
-                Store.set("products", products);
-                Store.set("orders", currentOrders);
-                showSuccess(groupOrders, receiptCode, amountPaid);
-                toast("Pembayaran simulasi berhasil");
+                const button = event.currentTarget;
+                button.disabled = true;
+                try {
+                    const response = await fetch("../api/orders.php", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
+                        body: JSON.stringify({ action: "pay", checkoutId, orderId })
+                    });
+                    const result = await response.json();
+                    if (!response.ok) throw new Error(result.error || "Pembayaran tidak dapat diproses.");
+                    Store.refresh();
+                    const paidGroup = checkoutOrders(Store.get("orders", []));
+                    showSuccess(paidGroup, result.receiptCode || paidGroup[0]?.receiptCode || "Belum tersedia", result.total || renderOrders(paidGroup));
+                    toast("Pembayaran simulasi berhasil");
+                } catch (error) {
+                    toast(error.message || "Pembayaran simulasi gagal.", "alert-circle");
+                    button.disabled = false;
+                }
             });
         }
     }

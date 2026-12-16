@@ -1,61 +1,68 @@
 # AkuAnakNelayan
 
-Marketplace hasil laut Pangandaran berbasis HTML, Tailwind CSS, dan JavaScript murni. Seluruh data disimulasikan melalui LocalStorage; tidak membutuhkan backend atau proses build.
+Marketplace hasil laut Pangandaran berbasis HTML, Tailwind CSS, JavaScript murni, PHP 8, dan MySQL. MySQL menjadi sumber data persisten untuk akun, toko, produk, pesanan, ulasan, keranjang, wishlist, kategori, pengaturan, dan konten. Browser tidak menggunakan LocalStorage atau data dummy sebagai fallback.
 
 ## Menjalankan
 
-Buka `pembeli/index.html` langsung di browser modern, atau jalankan server lokal dari root proyek:
+Fitur memerlukan PHP 8+, ekstensi `pdo_mysql` dan `fileinfo`, serta MySQL 8+. Sesuaikan `.env` di root proyek dengan pengaturan MySQL lokal, menggunakan `.env.example` sebagai acuan. `.env` berisi rahasia dan tidak dimasukkan ke Git. Buat database dengan menjalankan `database/schema.sql` pada MySQL. Seeder juga membuat tabel yang belum ada dari skema tersebut sebelum memasukkan data:
 
-```powershell
-python -m http.server 5500
+```cmd
+php database/seed.php
 ```
 
-Kemudian buka `http://localhost:5500/pembeli/`.
+Seeder hanya dapat dijalankan lewat CLI. Seeder aman diulang: tabel yang belum ada dibuat dan setiap baris demo dimasukkan hanya jika belum ada. Migrasi satu kali juga memperbaiki status tayang produk demo yang dibuat oleh versi seeder sebelumnya; perubahan tersebut tidak diulang setelah penanda migrasi tersimpan. Perubahan skema awal juga tersedia di `database/migrations/001_initial_schema.sql`. Jangan menjalankan seeder melalui URL.
 
-Untuk pengujian lokal, pengecekan sesi login dilewati otomatis saat halaman dibuka melalui `file://` atau `localhost`. Halaman pembeli, penjual, dan admin memakai akun demo sesuai foldernya; pada host selain lokal, pengecekan login tetap aktif.
+Dengan Laragon, jalankan **Start All**, buka Laragon Terminal, lalu jalankan dari root proyek:
+
+```cmd
+cd /d "D:\SATU UNIVERSITY\Semester 3\Web Programming\AnakNelayanFIX"
+php -S 127.0.0.1:8000 router.php
+```
+
+Buka `http://127.0.0.1:8000/`; aplikasi akan mengarahkan ke login. Admin memakai nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PASSWORD` pada environment server atau `.env`. Ganti password contoh sebelum digunakan dan jangan gunakan kredensial lokal pada jaringan publik. Environment variable server lebih diutamakan daripada `.env`.
+
+Login, registrasi, dan semua data aplikasi menggunakan API PHP dengan session cookie HttpOnly dan token CSRF untuk perubahan data. Jalankan server dari root proyek agar URL API dan session cookie tersedia di `/api/`.
+
+Halaman harus dibuka melalui server PHP; akses `file://` tidak didukung. Jika MySQL atau skema belum siap, aplikasi menampilkan pesan koneksi/skema dan tidak beralih ke data dummy browser.
+
+### Foto Produk
+
+Admin dan penjual dapat mengunggah foto utama produk; penjual juga dapat mengunggah foto dokumentasi tambahan. File JPG, PNG, atau WebP (maksimal 5 MB per file) disimpan di `uploads/products/`, sementara path relatifnya disimpan pada kolom `image` dan `proof_images` di MySQL. Pastikan folder tersebut dapat ditulis oleh PHP. Jika batas PHP lebih kecil, sesuaikan `upload_max_filesize` (minimal `5M`) dan `post_max_size` (minimal `8M`) pada `php.ini` Laragon yang aktif, lalu restart Laragon.
 
 ## Akun Demo
 
-- Email: `andi@example.com`
-- Password: minimal 4 karakter, misalnya `1234`
+- Buyer: `andi@example.com` — password demo `1234`
+- Seller: `nelayan@example.com` — password demo `1234`
+- Admin: gunakan `APP_ADMIN_EMAIL` dan `APP_ADMIN_PASSWORD` di `.env` (nilai contoh: `admin@example.com` dan `ubah-password-anda`)
 
-Akun baru dapat dibuat melalui `pembeli/register.html` dan otomatis mendapat role Buyer. Untuk membuka formulir yang sama sebagai jalur pendaftaran penjual, pilih **Daftar sebagai Penjual**; formulir akan meminta nama dan deskripsi toko.
+Seeder menyimpan password akun demo buyer dan seller sebagai hash password. Akun demo tersebut menggunakan password `1234`; password akun baru disimpan dalam bentuk hash dan diverifikasi server. Admin memakai nilai yang dikonfigurasi melalui environment.
+
+Akun baru dapat dibuat melalui `pembeli/register.html` sebagai Buyer. Formulir **Daftar sebagai Penjual** juga membuat akun seller dan toko dalam satu transaksi.
 
 Login menggunakan satu halaman dan mengarahkan Buyer ke marketplace, Seller ke dashboard penjual, serta Admin ke dashboard admin. Role Admin tidak dibuat melalui formulir register publik. Halaman `pembeli/content.html` menampilkan Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, serta Kontak yang isinya dapat diubah dari area admin.
 
-### Akun Demo Penjual
+### Akun Admin MySQL
 
-- Email: `nelayan@example.com`
-- Peran: Penjual
-- Password simulasi: karakter apa pun dengan panjang minimal 4, misalnya `1234`
-
-Password tidak disimpan atau diverifikasi terhadap kredensial asli. Autentikasi hanya simulasi frontend.
-
-### Akun Demo Admin
-
-- Email: `admin@example.com`
-- Peran: Admin
-- Password simulasi: karakter apa pun dengan panjang minimal 4, misalnya `1234`
-
-Area admin dapat diakses setelah login melalui `admin/admin-dashboard.html`. Akun admin tidak dapat dibuat dari `pembeli/register.html`.
+Alamat email dan password admin adalah nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PASSWORD` dari environment server atau file `.env`. Password tidak disimpan di source code. Sesi admin dikelola di server PHP dan dilindungi cookie HttpOnly serta token CSRF untuk perubahan data.
 
 ## Fitur
 
 - Pencarian, filter kategori/lokasi/kesegaran, dan pengurutan produk
 - Detail produk, galeri dokumentasi, penjual, stok, dan ulasan
+- Unggah foto produk dan dokumentasi dari perangkat; path file tersimpan di MySQL
 - Keranjang, checkout, pengurangan stok, wishlist, profil, dan pesanan
 - Pembayaran transfer bank/e-wallet yang disimulasikan dengan kode struk; COD menampilkan tagihan pada detail pesanan
 - Tracking status pesanan dengan alur yang terkontrol
 - Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan
-- Reset data dummy melalui admin atau profil pengguna
+- Moderasi produk admin dengan pencarian dan operasi CRUD MySQL melalui PHP/PDO
 - Laporan penjualan penjual dengan statistik periode, produk terlaris, tabel transaksi, dan ekspor CSV
 - Aksi stok cepat serta hapus produk yang belum pernah terjual pada portal penjual
-- Penyimpanan data di LocalStorage (termasuk `categories`, `siteContent`, dan `siteSettings`)
+- Penyimpanan semua domain aplikasi pada MySQL melalui API PHP; seeder hanya memasukkan data demo yang belum ada dan tidak mereset data pengguna
 - Validasi form, tombol tampilkan password, pencarian/filter, serta interaksi DOM dan event untuk tugas kuliah
 
 ## Struktur
 
 Halaman HTML dikelompokkan di folder `admin/`, `seller/`, dan `pembeli/` berdasarkan awalan nama file. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
 
-Foto produk tersimpan di `assets/images/products/`; sumber dan lisensinya dicatat di [CREDITS.md](assets/images/products/CREDITS.md).
+Foto bawaan produk tersimpan di `assets/images/products/`; foto unggahan tersimpan di `uploads/products/`. Sumber dan lisensi foto bawaan dicatat di [CREDITS.md](assets/images/products/CREDITS.md).

@@ -49,14 +49,15 @@ if (adminReady) {
             error.textContent = "";
             const previous = categories[index];
             categories[index] = name;
-            Store.set("categories", categories);
             if (previous !== name) {
+                Store.set("categories", [...categories, previous]);
                 const products = Store.get("products", DATA.products);
                 products.forEach(product => {
                     if (product.category === previous) product.category = name;
                 });
                 Store.set("products", products);
             }
+            Store.set("categories", categories);
             toast("Kategori diperbarui");
             renderCategories();
             return;

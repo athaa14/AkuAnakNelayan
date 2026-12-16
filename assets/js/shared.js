@@ -21,8 +21,8 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
 const icon = (name, size = 18) => `<i data-lucide="${name}" style="width:${size}px;height:${size}px"></i>`;
 
 function getSeller(id) {
-    const seller = Store.get("sellers", DATA.sellers).find(item => item.id === id);
-    if (!seller) return DATA.sellers[0];
+    const seller = Store.get("sellers", []).find(item => Number(item.id) === Number(id));
+    if (!seller) return null;
     const totalProducts = Store.get("products", DATA.products).filter(product => product.sellerId === id && product.isPublished !== false).length;
     return { ...seller, totalProducts };
 }
@@ -47,7 +47,7 @@ function getSellerProducts(sellerId = Auth.currentSeller()?.id) {
 }
 
 function getSellerOrders(sellerId = Auth.currentSeller()?.id) {
-    return Store.get("orders", makeDummyOrders())
+    return Store.get("orders", [])
         .filter(order => order.sellerId === sellerId || order.products?.some(item => item.sellerId === sellerId))
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 }
@@ -65,6 +65,7 @@ function cartCount() {
 }
 
 function toggleWishlist(id) {
+    if (!Auth.requireBuyer()) return;
     let ids = wishlistIds();
     const exists = ids.includes(Number(id));
     ids = exists ? ids.filter(itemId => itemId !== Number(id)) : [...ids, Number(id)];
@@ -83,6 +84,7 @@ function toggleWishlist(id) {
 }
 
 function addToCart(productId, quantity = 1, redirect = false) {
+    if (!Auth.requireBuyer()) return;
     const product = getProduct(productId);
     if (!product || product.stock <= 0) return toast("Produk sudah habis", "alert-circle");
     const cart = cartItems();
