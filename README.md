@@ -79,7 +79,7 @@ Alamat email dan password admin adalah nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PA
 - Detail produk, galeri dokumentasi, penjual, stok, dan ulasan
 - Unggah foto produk dan dokumentasi dari perangkat; path file tersimpan di MySQL
 - Keranjang, checkout, pengurangan stok, wishlist, profil, dan pesanan
-- Pembayaran transfer bank/e-wallet yang disimulasikan dengan kode struk; COD menampilkan tagihan pada detail pesanan
+- Pembayaran transfer bank/e-wallet dengan kode struk; COD menampilkan tagihan pada detail pesanan
 - Tracking status pesanan dengan alur yang terkontrol
 - Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan

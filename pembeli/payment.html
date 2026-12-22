@@ -20,15 +20,14 @@
                 </div>
                 <div id="paymentOrders" class="mt-6 divide-y divide-slate-100"></div>
                 <div class="mt-5 flex justify-between border-t border-slate-200 pt-5 text-lg font-extrabold text-slate-900"><span>Total pembayaran</span><strong id="paymentTotal"></strong></div>
-                <p class="mt-4 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Mode demonstrasi: tidak ada uang sungguhan yang diproses. Tombol di bawah hanya mensimulasikan pembayaran berhasil.</p>
-                <button id="simulatePayment" class="mt-5 w-full rounded-lg bg-teal-700 px-5 py-3 font-bold text-white transition hover:bg-teal-800" type="button">Simulasikan pembayaran berhasil</button>
+                <button id="confirmPayment" class="mt-5 w-full rounded-lg bg-teal-700 px-5 py-3 font-bold text-white transition hover:bg-teal-800" type="button">Konfirmasi pembayaran</button>
             </article>
         </section>
         <section id="paymentSuccess" class="hidden py-8">
             <article class="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm sm:p-10">
                 <span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-emerald-100 text-emerald-700"><i data-lucide="check" class="h-8 w-8"></i></span>
                 <h2 class="mt-5 font-heading text-2xl font-extrabold text-slate-900">Pembayaran berhasil!</h2>
-                <p class="mt-2 text-sm text-slate-600">Pembayaran simulasi Anda telah dikonfirmasi.</p>
+                <p class="mt-2 text-sm text-slate-600">Pembayaran Anda telah dikonfirmasi.</p>
                 <div class="mx-auto mt-6 max-w-sm rounded-xl bg-slate-50 p-5 text-left">
                     <div class="flex justify-between gap-4 text-sm"><span class="text-slate-500">Penerima</span><strong id="paymentRecipient" class="min-w-0 break-words text-right text-slate-900"></strong></div>
                     <div class="flex justify-between gap-4 text-sm"><span class="text-slate-500">Kode struk</span><strong id="paymentReceiptCode" class="text-slate-900"></strong></div>

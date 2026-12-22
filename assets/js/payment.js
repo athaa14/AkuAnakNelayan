@@ -29,8 +29,8 @@ if (Auth.requireBuyer()) {
     } else {
         const method = selectedOrders[0].paymentMethod;
         const instructions = method === "Transfer Bank"
-            ? "Ikuti langkah transfer pada layanan pembayaran yang digunakan. Dalam simulasi ini tidak ada rekening tujuan atau transfer sungguhan."
-            : "Buka layanan e-wallet pilihan Anda dan ikuti instruksi pembayaran. Dalam simulasi ini tidak ada QR atau transaksi uang sungguhan.";
+            ? "Selesaikan transfer melalui layanan bank pilihan Anda, lalu konfirmasi pembayaran di bawah ini."
+            : "Buka layanan e-wallet pilihan Anda, selesaikan pembayaran, lalu konfirmasi di bawah ini.";
 
         document.querySelector("#paymentMethodName").textContent = method;
         document.querySelector("#paymentInstructions").textContent = instructions;
@@ -63,7 +63,7 @@ if (Auth.requireBuyer()) {
         if (paidOrders.length === selectedOrders.length) {
             showSuccess(selectedOrders, selectedOrders[0].receiptCode || "Belum tersedia", total);
         } else {
-            document.querySelector("#simulatePayment").addEventListener("click", async event => {
+            document.querySelector("#confirmPayment").addEventListener("click", async event => {
                 const currentOrders = Store.get("orders", []);
                 const groupOrders = checkoutOrders(currentOrders);
                 const unpaidOrders = groupOrders.filter(order => !isPaid(order));
@@ -95,9 +95,9 @@ if (Auth.requireBuyer()) {
                     await Store.refresh();
                     const paidGroup = checkoutOrders(Store.get("orders", []));
                     showSuccess(paidGroup, result.receiptCode || paidGroup[0]?.receiptCode || "Belum tersedia", result.total || renderOrders(paidGroup));
-                    toast("Pembayaran simulasi berhasil");
+                    toast("Pembayaran berhasil");
                 } catch (error) {
-                    toast(error.message || "Pembayaran simulasi gagal.", "alert-circle");
+                    toast(error.message || "Pembayaran gagal.", "alert-circle");
                     button.disabled = false;
                 }
             });
