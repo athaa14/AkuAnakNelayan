@@ -4,8 +4,10 @@ if (Auth.requireBuyer()) {
 
     const id = new URLSearchParams(location.search).get("id");
     const orders = Store.get("orders", []);
-    let order = orders.find(item => item.id === id && item.userId === Auth.current().id);
+    const buyer = Auth.current();
+    let order = orders.find(item => item.id === id && item.userId === buyer.id);
     if (!order) {
+        setFlash("Pesanan tidak ditemukan.", "error");
         location.replace("orders.html");
     } else {
     const isCod = order.paymentMethod === "COD";
@@ -15,6 +17,26 @@ if (Auth.requireBuyer()) {
     const statusStage = isCod
         ? { "Belum Dibayar": 0, "Dikemas": 1, "Dikirim": 2, "Dalam Perjalanan": 3, "Selesai": 4 }
         : { "Belum Dibayar": 0, "Dikemas": 2, "Dikirim": 3, "Dalam Perjalanan": 4, "Selesai": 5 };
+    // order_history stores DB statuses for seller/admin transitions and labels for seeded/creation events.
+    const stageHistoryStatuses = {
+        "Pesanan dibuat": ["Pesanan dibuat"],
+        "Pembayaran dikonfirmasi": ["Pembayaran dikonfirmasi"],
+        "Pesanan dikemas": ["Pesanan dikemas", "Dikemas"],
+        "Pesanan dikirim": ["Pesanan dikirim", "Dikirim"],
+        "Pesanan dalam perjalanan": ["Pesanan dalam perjalanan", "Dalam Perjalanan"],
+        "Pesanan selesai": ["Pesanan selesai", "Selesai"],
+    };
+    const cancelledStatuses = ["Dibatalkan", "Pesanan dibatalkan"];
+    const reviewSubmitted = new Set(
+        Store.get("reviews", DATA.reviews)
+            .filter(review => String(review.userId) === String(buyer.id))
+            .map(review => Number(review.productId))
+    );
+
+    function historyTimeFor(stage) {
+        const statuses = stageHistoryStatuses[stage] || [stage];
+        return order.history.find(entry => statuses.includes(entry.status))?.time || null;
+    }
 
     function renderDetail() {
         const cancelled = order.status === "Dibatalkan";
@@ -26,7 +48,6 @@ if (Auth.requireBuyer()) {
         document.querySelector("#orderSubtotal").textContent = formatRupiah(order.subtotal);
         document.querySelector("#orderShipping").textContent = formatRupiah(order.shippingCost);
         document.querySelector("#orderTotal").textContent = formatRupiah(order.total);
-        const buyer = Auth.current();
         const recipient = `${order.recipientName || buyer.name || "-"} · ${order.recipientPhone || buyer.phone || "-"}`;
         document.querySelector("#orderRecipient").textContent = recipient;
         document.querySelector("#orderReceiptRecipient").textContent = recipient;
@@ -47,18 +68,49 @@ if (Auth.requireBuyer()) {
                 : `Pembayaran berhasil sebesar ${formatRupiah(amount)}.`;
         }
 
+        const currentIndex = stages.reduce((last, _, index) => index <= completeThrough ? index : last, -1);
         document.querySelector("#orderTimeline").innerHTML = cancelled
-            ? `<li class="flex gap-4"><span class="mt-1 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-rose-100 text-rose-700">${icon("x", 13)}</span><div><strong class="text-sm text-slate-900">Pesanan dibatalkan</strong><span class="mt-1 block text-xs text-slate-500">${formatDate(order.createdAt)}</span></div></li>`
+            ? `<li class="tracking-step is-cancelled"><span class="tracking-marker">${icon("x", 13)}</span><div class="min-w-0 pt-0.5"><strong class="block text-sm font-bold text-rose-700">Pesanan dibatalkan</strong><span class="mt-1 block text-xs text-slate-500">${formatDateTime(order.history.find(entry => cancelledStatuses.includes(entry.status))?.time || order.createdAt)}</span></div></li>`
             : stages.map((stage, index) => {
                 const done = index <= completeThrough;
-                const time = order.history.find(entry => entry.status === stage)?.time;
-                return `<li class="flex gap-4"><span class="mt-1 h-4 w-4 shrink-0 rounded-full border-2 ${done ? "border-teal-700 bg-teal-700" : "border-slate-300 bg-white"}"></span><div><strong class="text-sm ${done ? "text-slate-900" : "text-slate-400"}">${stage}</strong><span class="mt-1 block text-xs text-slate-500">${done ? `Waktu: ${time ? formatDate(time) : formatDate(order.createdAt)}` : "Menunggu tahapan berikutnya"}</span></div></li>`;
+                const isCurrent = done && index === currentIndex;
+                const time = historyTimeFor(stage);
+                return `<li class="tracking-step ${done ? "is-done" : ""} ${isCurrent ? "is-current" : ""}">
+                    <span class="tracking-marker">${done ? icon("check", 13) : ""}</span>
+                    <div class="min-w-0 pt-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <strong class="text-sm font-bold ${done ? "text-slate-900" : "text-slate-400"}">${stage}</strong>
+                            ${isCurrent ? `<span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700">Tahap saat ini</span>` : ""}
+                        </div>
+                        <span class="mt-1 block text-xs text-slate-500">${done ? `Waktu: ${formatDateTime(time || order.createdAt)}` : "Menunggu tahapan berikutnya"}</span>
+                    </div>
+                </li>`;
             }).join("");
 
         document.querySelector("#orderItems").innerHTML = order.products.map(item => `
             <div class="flex justify-between gap-4 py-3 text-sm"><span class="text-slate-600">${escapeHTML(item.name)} × ${item.quantity}</span><strong class="shrink-0 text-slate-900">${formatRupiah(item.subtotal)}</strong></div>
         `).join("");
-        document.querySelector("#reviewCard").classList.toggle("hidden", order.status !== "Selesai");
+        const reviewCard = document.querySelector("#reviewCard");
+        reviewCard.classList.toggle("hidden", order.status !== "Selesai");
+        if (order.status === "Selesai") {
+            const multiProduct = order.products.length > 1;
+            const reviewSelect = document.querySelector("#reviewProduct");
+            const previousSelection = Number(reviewSelect.value);
+            const available = order.products.filter(item => !reviewSubmitted.has(Number(item.productId)));
+            document.querySelector("#reviewProductField").classList.toggle("hidden", !multiProduct);
+            reviewSelect.innerHTML = order.products.map(item => {
+                const productId = Number(item.productId);
+                const submitted = reviewSubmitted.has(productId);
+                return `<option value="${productId}" ${submitted ? "disabled" : ""}>${escapeHTML(item.name)}${submitted ? " (sudah diulas)" : ""}</option>`;
+            }).join("");
+            const nextProductId = available.find(item => Number(item.productId) === previousSelection)?.productId
+                ?? available[0]?.productId
+                ?? order.products[0]?.productId;
+            if (nextProductId !== undefined) reviewSelect.value = String(nextProductId);
+            const submitted = available.length === 0;
+            document.querySelector("#reviewForm").classList.toggle("hidden", submitted);
+            document.querySelector("#reviewSubmitted").classList.toggle("hidden", !submitted);
+        }
 
         const actions = document.querySelector("#orderActions");
         actions.innerHTML = "";
@@ -79,7 +131,7 @@ if (Auth.requireBuyer()) {
         if (!canCancel) return;
         const updated = {
             ...order, status: "Dibatalkan", paymentStatus: "Dibatalkan",
-            history: [...order.history, { status: "Pesanan dibatalkan", time: new Date().toISOString() }]
+            history: [...order.history, { status: "Dibatalkan", time: new Date().toISOString() }]
         };
         if (order.stockDeducted && !order.stockRestored) {
             updated.stockDeducted = false;
@@ -95,23 +147,43 @@ if (Auth.requireBuyer()) {
 
     document.querySelector("#submitReview").addEventListener("click", async event => {
         const comment = document.querySelector("#reviewComment").value.trim();
-        if (!comment) return toast("Komentar tidak boleh kosong", "alert-circle");
+        const productId = Number(document.querySelector("#reviewProduct").value);
+        const reviewError = document.querySelector("#reviewError");
+        const showReviewError = message => {
+            reviewError.textContent = message;
+            reviewError.classList.remove("hidden");
+        };
+        reviewError.classList.add("hidden");
+        if (!productId) return showReviewError("Pilih produk yang ingin diulas.");
+        if (reviewSubmitted.has(productId)) return showReviewError("Anda sudah mengirim ulasan untuk produk ini.");
+        if (!comment) return showReviewError("Komentar tidak boleh kosong.");
+        if (comment.length > 1000) return showReviewError("Komentar maksimal 1000 karakter.");
         const reviews = Store.get("reviews", DATA.reviews);
         // The reviews primary key is INT UNSIGNED; millisecond timestamps overflow it.
         const review = {
             id: crypto.getRandomValues(new Uint32Array(1))[0] || 1,
-            productId: order.products[0].productId,
-            userName: Auth.current().name,
+            productId,
+            userName: buyer.name,
             rating: Number(document.querySelector("#reviewRating").value),
             comment,
-            date: new Date().toISOString().slice(0, 10),
+            date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }),
             image: null
         };
         const button = event.currentTarget;
         button.disabled = true;
+        button.textContent = "Mengirim…";
         const saved = await Store.set("reviews", [...reviews, review], [review]);
         button.disabled = false;
-        if (saved) toast("Ulasan berhasil dikirim");
+        button.textContent = "Kirim Ulasan";
+        if (!saved) return;
+        reviewSubmitted.add(productId);
+        try {
+            await Store.refresh();
+        } catch (_) {
+            // Review is saved; keep the local confirmation even if refreshing the snapshot fails.
+        }
+        renderDetail();
+        toast("Ulasan berhasil dikirim");
     });
 
     renderDetail();

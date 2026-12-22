@@ -8,9 +8,25 @@ const Store = {
     async refresh() {
         const url = new URL(this.endpoint);
         url.searchParams.set("page", location.pathname.split("/").pop() || "index.html");
-        const response = await fetch(url, { credentials: "same-origin" });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || "Data tidak dapat dimuat dari MySQL.");
+        let response;
+        try {
+            response = await fetch(url, { credentials: "same-origin" });
+        } catch (_) {
+            throw new Error("Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.");
+        }
+        let data;
+        try {
+            data = await response.json();
+        } catch (_) {
+            const error = new Error(`Respons server tidak valid (HTTP ${response.status}). Coba lagi.`);
+            error.status = response.status;
+            throw error;
+        }
+        if (!response.ok) {
+            const error = new Error(data.error || "Data tidak dapat dimuat dari MySQL.");
+            error.status = response.status;
+            throw error;
+        }
         this.csrfToken = data.csrfToken || "";
         delete data.csrfToken;
         this.state = data;
@@ -42,26 +58,41 @@ const Store = {
         const body = JSON.stringify({ key, value: payload });
         // A second draft made before the first save completes would overwrite it.
         if (this.pendingKeys.has(key)) {
-            if (typeof toast === "function") toast("Tunggu hingga penyimpanan selesai.", "alert-circle");
+            if (typeof toast === "function") toast("Tunggu hingga penyimpanan selesai.", "error");
             return Promise.resolve(false);
         }
         this.pendingKeys.add(key);
         const csrfToken = this.csrfToken;
-        this.writeQueue = this.writeQueue.then(() => fetch(this.endpoint, {
-            method: "PUT",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-            body
-        })).then(async response => {
-            const result = await response.json();
+        this.writeQueue = this.writeQueue.then(async () => {
+            try {
+                return await fetch(this.endpoint, {
+                    method: "PUT",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                    body
+                });
+            } catch (_) {
+                throw new Error("Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.");
+            }
+        }).then(async response => {
+            let result;
+            try {
+                result = await response.json();
+            } catch (_) {
+                const error = new Error(`Respons server tidak valid (HTTP ${response.status}). Coba lagi.`);
+                error.status = response.status;
+                throw error;
+            }
             if (!response.ok || result?.saved !== true) {
-                throw new Error(result?.error || "Data tidak dapat disimpan ke MySQL.");
+                const error = new Error(result?.error || "Data tidak dapat disimpan ke MySQL.");
+                error.status = response.status;
+                throw error;
             }
             this.cache(key, value);
             return true;
         }).catch(error => {
             const message = error.message || "Perubahan belum tersimpan.";
-            if (typeof toast === "function") toast(escapeHTML(message), "alert-circle");
+            if (typeof toast === "function") toast(message, "error");
             else console.error(error);
             return false;
         }).finally(() => this.pendingKeys.delete(key));
@@ -72,7 +103,7 @@ const Store = {
         const orders = this.draft("orders");
         const index = orders.findIndex(item => item.id === order.id);
         if (index < 0) {
-            toast("Pesanan tidak ditemukan", "alert-circle");
+            toast("Pesanan tidak ditemukan", "error");
             return false;
         }
         orders[index] = order;
@@ -85,7 +116,7 @@ const Store = {
     },
 
     reset() {
-        if (typeof toast === "function") toast("Reset data dinonaktifkan agar data MySQL yang ada tidak terhapus.", "alert-circle");
+        if (typeof toast === "function") toast("Reset data dinonaktifkan agar data MySQL yang ada tidak terhapus.", "error");
     }
 };
 
@@ -96,7 +127,7 @@ async function startPage(entry) {
     const status = document.createElement("div");
     status.className = "mx-auto max-w-2xl p-8 text-slate-800";
     status.setAttribute("role", "status");
-    status.textContent = "Memuat halaman…";
+    status.innerHTML = `<span class="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-teal-700 border-t-transparent align-middle" aria-hidden="true"></span>Memuat halaman…`;
     document.body.prepend(status);
     try {
         await Store.refresh();
@@ -111,8 +142,17 @@ async function startPage(entry) {
         }
         status.remove();
         if (main) main.hidden = false;
+        if (typeof showFlash === "function") showFlash();
+        else if (typeof showAuthFlash === "function") showAuthFlash();
     } catch (error) {
-        status.textContent = `Halaman tidak dapat dimuat. ${error.message} `;
+        if (error?.status === 401) {
+            const loginPath = location.pathname.includes("/pembeli/") ? "login.html" : "../pembeli/login.html";
+            if (typeof setFlash === "function") setFlash(error.message || "Sesi berakhir. Silakan masuk kembali.", "error");
+            location.replace(loginPath);
+            return;
+        }
+        const detail = String(error.message || "Terjadi kesalahan.").replace(/ Coba lagi\.$/, ".");
+        status.textContent = `Halaman tidak dapat dimuat. ${detail} `;
         const retry = document.createElement("button");
         retry.className = "font-bold text-teal-700 underline";
         retry.textContent = "Coba lagi";

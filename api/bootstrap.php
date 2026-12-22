@@ -57,6 +57,8 @@ function loadEnvironmentFile(string $path): void
 
 loadEnvironmentFile(__DIR__ . '/../.env');
 
+// API responses must stay valid JSON; never print PHP warnings/notices into the body.
+ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 

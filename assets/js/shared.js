@@ -4,11 +4,36 @@ const formatRupiah = value => new Intl.NumberFormat("id-ID", {
     maximumFractionDigits: 0
 }).format(value);
 
-const formatDate = date => new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric"
-}).format(new Date(date));
+const formatDate = date => {
+    const value = String(date ?? "");
+    const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(value)
+        ? `${value.replace(" ", "T")}+07:00` : value;
+    const parsed = new Date(normalized);
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+    }).format(parsed);
+};
+
+const formatDateTime = date => {
+    const value = String(date ?? "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+    // MySQL CURRENT_TIMESTAMP stores WIB without a timezone suffix; treat naive
+    // timestamps as WIB so timeline times stay consistent in any browser timezone.
+    const normalized = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(value)
+        ? `${value.replace(" ", "T")}+07:00` : value;
+    const parsed = new Date(normalized);
+    if (Number.isNaN(parsed.getTime())) return "-";
+    return new Intl.DateTimeFormat("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    }).format(parsed);
+};
 
 const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character => ({
     "&": "&amp;",
@@ -19,6 +44,29 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
 }[character]));
 
 const icon = (name, size = 18) => `<i data-lucide="${name}" style="width:${size}px;height:${size}px"></i>`;
+
+const PRODUCT_IMAGE_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+    '<rect width="200" height="200" fill="#e2e8f0"/>' +
+    '<path d="M40 145l42-46 28 28 25-25 25 43H40z" fill="#94a3b8"/>' +
+    '<circle cx="72" cy="70" r="14" fill="#94a3b8"/></svg>'
+);
+const productImageSrc = image => String(image || "").trim() || PRODUCT_IMAGE_PLACEHOLDER;
+function resetProductImage(element) {
+    if (!element) return;
+    element.onerror = null;
+    element.src = PRODUCT_IMAGE_PLACEHOLDER;
+}
+
+async function parseJsonResponse(response) {
+    try {
+        return await response.json();
+    } catch (_) {
+        const error = new Error(`Respons server tidak valid (HTTP ${response.status}). Coba lagi.`);
+        error.status = response.status;
+        throw error;
+    }
+}
 
 function getSeller(id) {
     const seller = Store.get("sellers", []).find(item => Number(item.id) === Number(id));
@@ -85,7 +133,7 @@ function queueBuyerMutation(mutate) {
     const checkoutButton = document.querySelector("#checkoutBtn");
     if (checkoutButton) checkoutButton.disabled = true;
     buyerMutationQueue = buyerMutationQueue.then(mutate).catch(error => {
-        toast(escapeHTML(error.message || "Perubahan belum tersimpan."), "alert-circle");
+        toast(error.message || "Perubahan belum tersimpan.", "error");
         return false;
     }).finally(() => {
         pendingBuyerMutations--;
@@ -93,6 +141,9 @@ function queueBuyerMutation(mutate) {
     });
     return buyerMutationQueue;
 }
+
+const WISHLIST_LABEL_ADD = "Tambah ke Favorit";
+const WISHLIST_LABEL_REMOVE = "Hapus dari Favorit";
 
 function toggleWishlist(id) {
     if (!Auth.requireBuyer()) return;
@@ -110,8 +161,9 @@ async function saveWishlistToggle(id) {
         button.classList.toggle("text-rose-600", !exists);
         button.classList.toggle("fill-rose-600", !exists);
         button.setAttribute("aria-pressed", String(!exists));
+        button.setAttribute("aria-label", exists ? WISHLIST_LABEL_ADD : WISHLIST_LABEL_REMOVE);
         const label = button.querySelector("span");
-        if (label) label.textContent = exists ? "Tambah ke Favorit" : "Hapus dari Favorit";
+        if (label) label.textContent = exists ? WISHLIST_LABEL_ADD : WISHLIST_LABEL_REMOVE;
     });
     if (typeof renderWishlist === "function") renderWishlist();
     if (window.lucide) lucide.createIcons();
@@ -126,38 +178,40 @@ function addToCart(productId, quantity, redirect = false) {
 async function saveCartAddition(productId, quantity, redirect) {
     const product = getProduct(productId);
     const max = maxPurchaseQty(product);
-    if (!max) return toast("Produk sudah habis", "alert-circle");
+    if (!max) return toast("Produk sudah habis", "error");
     const cart = Store.draft("cart");
     const existing = cart.find(item => item.productId === Number(productId));
-    if (!existing && cart.length >= 100) return toast("Keranjang maksimal 100 produk", "alert-circle");
+    if (!existing && cart.length >= 100) return toast("Keranjang maksimal 100 produk", "error");
     if (cart.some(item => !validPurchaseQty(getProduct(item.productId), item.quantity))) {
-        return toast("Stok berubah. Sesuaikan keranjang terlebih dahulu", "alert-circle");
+        return toast("Stok berubah. Sesuaikan keranjang terlebih dahulu", "error");
     }
     const current = existing?.quantity || 0;
     quantity ??= Math.min(1, (max * 10 - current * 10) / 10);
     const nextQuantity = (current * 10 + quantity * 10) / 10;
     if (!validPurchaseQty(product, quantity) || !validPurchaseQty(product, nextQuantity)) {
-        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit} di keranjang`, "alert-circle");
+        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit} di keranjang`, "error");
     }
     if (existing) existing.quantity = nextQuantity;
     else cart.push({ productId: Number(productId), quantity: Number(quantity) });
     if (!await Store.set("cart", cart)) return false;
     updateNavBadges();
-    toast("Produk ditambahkan ke keranjang", "check-circle");
+    if (redirect) setFlash("Produk ditambahkan ke keranjang");
+    else toast("Produk ditambahkan ke keranjang", "success");
     if (redirect) setTimeout(() => {
-        if (!pendingBuyerMutations) location.href = "../pembeli/cart.html";
+        if (pendingBuyerMutations) return;
+        location.href = "../pembeli/cart.html";
     }, 350);
     return true;
 }
 
 function buyProductNow(productId, quantity) {
-    if (pendingBuyerMutations) return toast("Tunggu hingga perubahan tersimpan", "alert-circle");
+    if (pendingBuyerMutations) return toast("Tunggu hingga perubahan tersimpan", "error");
     const product = getProduct(productId);
     const max = maxPurchaseQty(product);
-    if (!max) return toast("Produk sudah habis", "alert-circle");
+    if (!max) return toast("Produk sudah habis", "error");
     quantity ??= Math.min(1, max);
     if (!validPurchaseQty(product, quantity)) {
-        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit}`, "alert-circle");
+        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit}`, "error");
     }
     if (!Auth.requireBuyer()) return;
     location.href = `../pembeli/checkout.html?productId=${product.id}&quantity=${quantity}`;
@@ -257,23 +311,28 @@ function renderReportModal(targetType, targetId, targetName) {
         const reasonCode = form.querySelector('input[name="reasonCode"]:checked')?.value || "";
         const description = detail.value.trim();
         if (reasonCode.startsWith("other_") && !description) {
-            return toast("Keterangan wajib diisi untuk alasan Lainnya", "alert-circle");
+            return toast("Keterangan wajib diisi untuk alasan Lainnya", "error");
         }
         submit.disabled = true;
         try {
-            const response = await fetch("../api/reports.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
-                body: JSON.stringify({ action: "create", targetType, targetId: Number(targetId), reasonCode, detail: description })
-            });
-            const result = await response.json();
+            let response;
+            try {
+                response = await fetch("../api/reports.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
+                    body: JSON.stringify({ action: "create", targetType, targetId: Number(targetId), reasonCode, detail: description })
+                });
+            } catch (_) {
+                throw new Error("Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.");
+            }
+            const result = await parseJsonResponse(response);
             if (!response.ok) throw new Error(result.error || "Laporan tidak dapat dikirim.");
             await Store.refresh();
             close();
             toast("Laporan terkirim ke admin. Terima kasih atas laporannya.");
         } catch (error) {
-            toast(error.message || "Laporan tidak dapat dikirim.", "alert-circle");
+            toast(error.message || "Laporan tidak dapat dikirim.", "error");
         } finally {
             submit.disabled = false;
         }
@@ -281,23 +340,101 @@ function renderReportModal(targetType, targetId, targetName) {
     if (window.lucide) lucide.createIcons();
 }
 
-function toast(message, iconName = "check-circle") {
-    let element = document.querySelector(".toast");
-    if (!element) {
-        // createElement builds the reusable toast notification in the DOM.
-        element = document.createElement("div");
-        element.className = "toast fixed bottom-5 right-5 z-[100] flex translate-y-4 items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-xl transition-all";
-        document.body.appendChild(element);
+const TOAST_TYPES = {
+    success: { icon: "check-circle", role: "status", live: "polite", className: "toast-success" },
+    error: { icon: "alert-circle", role: "alert", live: "assertive", className: "toast-error" },
+    info: { icon: "info", role: "status", live: "polite", className: "toast-info" }
+};
+// Legacy callers pass Lucide icon names as the second argument; map them to explicit types.
+const LEGACY_TOAST_ICONS = {
+    "check-circle": "success", "success": "success", "check": "success",
+    "alert-circle": "error", "x-circle": "error",
+    "info": "info"
+};
+
+function toast(message, type = "success", duration = 2600) {
+    const resolved = LEGACY_TOAST_ICONS[type] || (TOAST_TYPES[type] ? type : "success");
+    const config = TOAST_TYPES[resolved];
+    let stack = document.querySelector(".toast-stack");
+    if (!stack) {
+        stack = document.createElement("div");
+        stack.className = "toast-stack";
+        stack.setAttribute("aria-live", "polite");
+        document.body.appendChild(stack);
     }
-    element.innerHTML = `${icon(iconName, 17)}<span>${message}</span>`;
-    element.classList.remove("translate-y-4", "opacity-0");
-    element.classList.add("translate-y-0", "opacity-100");
-    clearTimeout(element.timer);
+    while (stack.children.length >= 3) stack.firstElementChild.remove();
+    const element = document.createElement("div");
+    element.className = `toast flex max-w-sm items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-xl transition-all duration-300 -translate-y-8 ${config.className}`;
+    element.innerHTML = icon(config.icon, 17);
+    const label = document.createElement("span");
+    label.textContent = message;
+    element.append(label);
+    element.setAttribute("role", config.role);
+    element.setAttribute("aria-live", config.live);
+    stack.appendChild(element);
+    const reveal = () => {
+        element.classList.remove("-translate-y-8", "opacity-0");
+        element.classList.add("translate-y-0", "opacity-100");
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(reveal);
+    else reveal();
     element.timer = setTimeout(() => {
         element.classList.remove("translate-y-0", "opacity-100");
-        element.classList.add("translate-y-4", "opacity-0");
-    }, 2600);
+        element.classList.add("-translate-y-8", "opacity-0");
+        setTimeout(() => element.remove(), 320);
+    }, duration);
     if (window.lucide) lucide.createIcons();
+}
+
+const FLASH_KEY = "akuAnakNelayan.flash";
+
+function setFlash(message, type = "success") {
+    try {
+        sessionStorage.setItem(FLASH_KEY, JSON.stringify({ message, type, expiresAt: Date.now() + 60000 }));
+    } catch (_) {
+        // Private browsing may block sessionStorage; the inline form message still shows.
+    }
+}
+
+function showFlash() {
+    try {
+        const raw = sessionStorage.getItem(FLASH_KEY);
+        if (!raw) return;
+        sessionStorage.removeItem(FLASH_KEY);
+        const flash = JSON.parse(raw);
+        if (flash?.message && (!flash.expiresAt || Date.now() <= flash.expiresAt)) {
+            toast(flash.message, flash.type === "error" ? "error" : "success", 4500);
+        }
+    } catch (_) {
+        // Ignore malformed or unavailable flash messages.
+    }
+}
+
+const setAuthFlash = setFlash;
+const showAuthFlash = showFlash;
+
+function roleLabel(role) {
+    return ({ buyer: "Pembeli", seller: "Penjual", admin: "Admin" })[role] || "Pengguna";
+}
+
+function userAvatar(user, size = 32) {
+    const name = String(user?.name || "Pengguna").trim();
+    const image = String(user?.profileImage || "");
+    const safeImage = /^(https?:\/\/|\/|data:image\/)/i.test(image) ? image : "";
+    const dimensions = `width:${size}px;height:${size}px`;
+    if (safeImage) {
+        return `<img class="shrink-0 rounded-full border border-slate-200 object-cover" style="${dimensions}" src="${escapeHTML(safeImage)}" alt="${escapeHTML(name)}" onerror="resetProductImage(this)">`;
+    }
+    const initial = escapeHTML((name.charAt(0) || "?").toUpperCase());
+    return `<span class="grid shrink-0 place-items-center rounded-full bg-teal-700 text-xs font-extrabold text-white" style="${dimensions}" aria-hidden="true">${initial}</span>`;
+}
+
+function userProfileChip(user, href, title = "") {
+    const label = roleLabel(user?.role);
+    const tooltip = escapeHTML(title || `${user?.name || "Pengguna"} — ${label}`);
+    return `<a class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 transition hover:border-teal-600 hover:ring-2 hover:ring-teal-100" href="${href}" title="${tooltip}" aria-label="Profil ${tooltip}">
+        ${userAvatar(user, 34)}
+    </a>`;
 }
 
 function renderNavbar(active = "") {
@@ -323,7 +460,7 @@ function renderNavbar(active = "") {
         <a class="relative text-sm font-semibold transition hover:text-teal-700 ${active === key ? activeClasses : "text-slate-600"}" href="${href}">${label}</a>
     `).join("");
     const actions = current
-        ? `<a class="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:grid" href="${isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html"}" title="${isAdmin ? "Dasbor admin" : isSeller ? "Profil toko" : "Profil"}">${icon("user-round", 18)}</a>`
+        ? userProfileChip(current, isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html")
         : `<a class="hidden rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800 sm:inline-flex" href="../pembeli/login.html">Masuk</a>`;
 
     document.body.insertAdjacentHTML("afterbegin", `
@@ -361,6 +498,11 @@ function renderNavbar(active = "") {
 
 function renderSellerNavbar(active = "") {
     const seller = Auth.currentSeller();
+    const sellerUser = Auth.current() || {
+        name: seller?.ownerName || "Penjual",
+        role: "seller",
+        profileImage: seller?.image || ""
+    };
     const navItems = [
         ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html"],
         ["seller-products", "Produk Saya", "../seller/seller-products.html"],
@@ -381,7 +523,7 @@ function renderSellerNavbar(active = "") {
                 </a>
                 <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
                 <div class="ml-auto flex items-center gap-2 md:order-3">
-                    <span class="hidden max-w-40 truncate text-right text-xs font-semibold text-slate-600 lg:block">${seller?.shopName || ""}</span>
+                    ${userProfileChip(sellerUser, "../seller/seller-profile.html", `${sellerUser.name}${seller?.shopName ? ` — ${seller.shopName}` : ""}`)}
                     <a class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../seller/seller-notifications.html" title="Notifikasi laporan">
                         ${icon("bell", 18)}<span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] grid place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
                     </a>
@@ -444,7 +586,7 @@ function renderAdminNavbar(active = "") {
                     <span class="truncate font-heading text-sm font-extrabold leading-tight sm:text-base">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
                 </a>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
-                    <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 md:block">${escapeHTML(admin?.name || "Administrator")}</span>
+                    ${userProfileChip(admin, "../admin/admin-settings.html")}
                     <a class="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 sm:block" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="adminLogout">Keluar</button>
                 </div>
@@ -559,20 +701,20 @@ function productCard(product) {
     return `
         <article class="group overflow-hidden rounded-2xl border shadow-sm transition ${soldOut ? "border-slate-300 bg-slate-100" : "border-slate-200 bg-white hover:-translate-y-1 hover:shadow-lg"}">
             <div class="relative aspect-[4/3] overflow-hidden bg-slate-100">
-                <a href="../pembeli/product-detail.html?id=${product.id}"><img class="h-full w-full object-cover transition duration-300 ${soldOut ? "grayscale opacity-60" : "group-hover:scale-105"}" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy"></a>
+                <a href="../pembeli/product-detail.html?id=${product.id}"><img class="h-full w-full object-cover transition duration-300 ${soldOut ? "grayscale opacity-60" : "group-hover:scale-105"}" src="${escapeHTML(productImageSrc(product.image))}" alt="${escapeHTML(product.name || "Produk")}" loading="lazy" onerror="resetProductImage(this)"></a>
                 <button class="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full bg-white text-slate-500 shadow transition hover:text-rose-600 ${isWishlisted ? "text-rose-600 fill-rose-600" : ""}" data-wishlist="${product.id}" aria-pressed="${isWishlisted}" onclick="toggleWishlist(${product.id})" aria-label="Favorit">${icon("heart", 18)}</button>
                 <span class="absolute bottom-3 left-3 rounded-full ${soldOut ? "bg-slate-600" : "bg-slate-900/90"} px-3 py-1.5 text-xs font-bold text-white">${soldOut ? "Stok habis" : `${product.stock} ${product.stockUnit} tersedia`}</span>
             </div>
             <div class="p-4 ${soldOut ? "bg-slate-100" : "bg-white"}">
-                <div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold ${soldOut ? "text-slate-500" : "text-teal-700"}">${escapeHTML(product.freshness)}</span><span class="text-slate-500">${formatDate(product.catchDate)}</span></div>
-                <a class="mt-2 block font-heading text-base font-bold ${soldOut ? "text-slate-500" : "text-slate-900 hover:text-teal-700"}" href="../pembeli/product-detail.html?id=${product.id}">${escapeHTML(product.name)}</a>
-                <div class="mt-2 text-lg font-extrabold ${soldOut ? "text-slate-500" : "text-slate-900"}">${formatRupiah(product.price)} <span class="text-xs font-medium text-slate-500">/${escapeHTML(product.stockUnit)}</span></div>
-                <div class="mt-2 flex items-center gap-1 text-xs text-slate-500">${icon("map-pin", 13)} ${escapeHTML(seller.location)}</div>
-                <div class="mt-4 flex items-center gap-1 border-t border-slate-200 pt-3 text-xs font-bold ${soldOut ? "text-slate-500" : "text-amber-600"}">${icon("star", 14)} ${product.rating} <span class="ml-1 font-medium text-slate-500">${product.sold} terjual</span></div>
+                <div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold ${soldOut ? "text-slate-500" : "text-teal-700"}">${escapeHTML(product.freshness || "-")}</span><span class="text-slate-500">${formatDate(product.catchDate)}</span></div>
+                <a class="mt-2 block font-heading text-base font-bold ${soldOut ? "text-slate-500" : "text-slate-900 hover:text-teal-700"}" href="../pembeli/product-detail.html?id=${product.id}">${escapeHTML(product.name || "Produk")}</a>
+                <div class="mt-2 text-lg font-extrabold ${soldOut ? "text-slate-500" : "text-slate-900"}">${formatRupiah(product.price || 0)} <span class="text-xs font-medium text-slate-500">/${escapeHTML(product.stockUnit || "kg")}</span></div>
+                <div class="mt-2 flex items-center gap-1 text-xs text-slate-500">${icon("map-pin", 13)} ${escapeHTML(seller?.location || "-")}</div>
+                <div class="mt-4 flex items-center gap-1 border-t border-slate-200 pt-3 text-xs font-bold ${soldOut ? "text-slate-500" : "text-amber-600"}">${icon("star", 14)} ${product.rating ?? 0} <span class="ml-1 font-medium text-slate-500">${product.sold ?? 0} terjual</span></div>
                 <div class="mt-3 grid grid-cols-2 gap-2">
                     <button class="inline-flex items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-xs font-bold transition ${soldOut ? "cursor-not-allowed border-slate-200 bg-slate-200 text-slate-400" : "border-slate-300 bg-white text-slate-700 hover:border-teal-700 hover:text-teal-700"}" onclick="addToCart(${product.id})" ${soldOut ? "disabled" : ""}>${icon("shopping-cart", 15)}Keranjang</button>
                     <button class="inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-xs font-bold text-white transition ${soldOut ? "cursor-not-allowed bg-slate-400" : "bg-teal-700 hover:bg-teal-800"}" onclick="buyProductNow(${product.id})" ${soldOut ? "disabled" : ""}>${icon("zap", 15)}Pesan</button>
-                    <button class="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition hover:border-rose-300 ${isWishlisted ? "text-rose-600" : "text-slate-600 hover:text-rose-600"}" data-wishlist="${product.id}" aria-pressed="${isWishlisted}" onclick="toggleWishlist(${product.id})">${icon("heart", 15)}<span>${isWishlisted ? "Hapus dari Favorit" : "Tambah ke Favorit"}</span></button>
+                    <button class="col-span-2 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold transition hover:border-rose-300 ${isWishlisted ? "text-rose-600" : "text-slate-600 hover:text-rose-600"}" data-wishlist="${product.id}" aria-pressed="${isWishlisted}" onclick="toggleWishlist(${product.id})">${icon("heart", 15)}<span>${isWishlisted ? WISHLIST_LABEL_REMOVE : WISHLIST_LABEL_ADD}</span></button>
                 </div>
                 <a class="mt-2 flex items-center justify-center gap-1 border-t border-slate-200 pt-3 text-sm font-bold ${soldOut ? "text-slate-500" : "text-teal-700 hover:text-teal-900"}" href="../pembeli/product-detail.html?id=${product.id}">Detail produk <span aria-hidden="true">&rarr;</span></a>
             </div>

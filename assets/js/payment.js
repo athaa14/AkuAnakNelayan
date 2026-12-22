@@ -23,6 +23,7 @@ if (Auth.requireBuyer()) {
     const allOrders = Store.get("orders", []);
     const selectedOrders = checkoutOrders(allOrders);
     if (!selectedOrders.length) {
+        setFlash("Pesanan tidak ditemukan atau telah dibatalkan.", "error");
         location.replace("orders.html");
     } else if (selectedOrders.some(order => order.paymentMethod === "COD")) {
         location.replace(`order-detail.html?id=${encodeURIComponent(selectedOrders[0].id)}`);
@@ -71,35 +72,49 @@ if (Auth.requireBuyer()) {
                     if (groupOrders.length && groupOrders.every(isPaid)) {
                         showSuccess(groupOrders, groupOrders[0].receiptCode || "Belum tersedia", renderOrders(groupOrders));
                     } else {
-                        toast("Pesanan tidak dapat dibayar. Periksa kembali status pesanan.", "alert-circle");
+                        toast("Pesanan tidak dapat dibayar. Periksa kembali status pesanan.", "error");
                     }
                     return;
                 }
 
                 if (unpaidOrders.some(order => order.paymentMethod === "COD")) {
-                    toast("Metode COD dibayar saat pesanan diterima.", "alert-circle");
+                    toast("Metode COD dibayar saat pesanan diterima.", "info");
                     return;
                 }
 
                 const button = event.currentTarget;
                 button.disabled = true;
+                button.textContent = "Memproses…";
+                let result;
                 try {
-                    const response = await fetch("../api/orders.php", {
-                        method: "POST",
-                        credentials: "same-origin",
-                        headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
-                        body: JSON.stringify({ action: "pay", checkoutId, orderId })
-                    });
-                    const result = await response.json();
+                    let response;
+                    try {
+                        response = await fetch("../api/orders.php", {
+                            method: "POST",
+                            credentials: "same-origin",
+                            headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
+                            body: JSON.stringify({ action: "pay", checkoutId, orderId })
+                        });
+                    } catch (_) {
+                        throw new Error("Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.");
+                    }
+                    result = await parseJsonResponse(response);
                     if (!response.ok) throw new Error(result.error || "Pembayaran tidak dapat diproses.");
-                    await Store.refresh();
-                    const paidGroup = checkoutOrders(Store.get("orders", []));
-                    showSuccess(paidGroup, result.receiptCode || paidGroup[0]?.receiptCode || "Belum tersedia", result.total || renderOrders(paidGroup));
-                    toast("Pembayaran berhasil");
                 } catch (error) {
-                    toast(error.message || "Pembayaran gagal.", "alert-circle");
+                    toast(error.message || "Pembayaran gagal.", "error");
                     button.disabled = false;
+                    button.textContent = "Konfirmasi Pembayaran";
+                    return;
                 }
+                try {
+                    await Store.refresh();
+                } catch (_) {
+                    // Payment is already confirmed on the server; keep the success state visible.
+                }
+                const paidGroup = checkoutOrders(Store.get("orders", []));
+                const confirmedGroup = paidGroup.length ? paidGroup : unpaidOrders;
+                showSuccess(confirmedGroup, result.receiptCode || confirmedGroup[0]?.receiptCode || "Belum tersedia", result.total || renderOrders(confirmedGroup));
+                toast("Pembayaran berhasil");
             });
         }
     }

@@ -20,7 +20,9 @@ if (Auth.requireBuyer()) {
         const all = Store.get("orders", []).filter(order => order.userId === current.id);
         const list = all.filter(order => active === "Semua" || order.status === active);
         document.querySelector("#ordersList").innerHTML = list.length ? list.map(order => {
-            const product = getProduct(order.products[0].productId);
+            const firstItem = order.products?.[0] || null;
+            const product = firstItem ? getProduct(firstItem.productId) : null;
+            const productName = firstItem?.name || "Produk";
             const statusClass = order.status === "Dibatalkan"
                 ? "bg-rose-100 text-rose-700"
                 : order.status === "Belum Dibayar"
@@ -29,13 +31,13 @@ if (Auth.requireBuyer()) {
             return `
                 <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <div class="flex flex-col justify-between gap-2 border-b border-slate-100 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center">
-                        <div><strong class="text-sm text-slate-900">${order.id}</strong><span class="ml-3 text-xs text-slate-500">${formatDate(order.createdAt)}</span></div>
-                        <span class="w-fit rounded-full px-3 py-1 text-xs font-bold ${statusClass}">${order.status}</span>
+                        <div><strong class="text-sm text-slate-900">${escapeHTML(order.id || "-")}</strong><span class="ml-3 text-xs text-slate-500">${formatDate(order.createdAt)}</span></div>
+                        <span class="w-fit rounded-full px-3 py-1 text-xs font-bold ${statusClass}">${escapeHTML(order.status || "-")}</span>
                     </div>
                     <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-                        <img class="h-16 w-16 rounded-xl object-cover" src="${escapeHTML(product?.image || "")}" alt="${escapeHTML(order.products[0].name)}">
-                        <div class="min-w-0 flex-1"><strong class="text-sm text-slate-900">${order.products.map(item => escapeHTML(item.name)).join(", ")}</strong><p class="mt-1 text-xs text-slate-500">${order.products.reduce((sum, item) => sum + item.quantity, 0)} barang · ${escapeHTML(order.paymentMethod)}</p></div>
-                        <div class="flex items-center justify-between gap-4 sm:block sm:text-right"><div><span class="block text-xs text-slate-500">Total</span><strong class="text-sm text-slate-900">${formatRupiah(order.total)}</strong></div><a class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 hover:border-teal-700 hover:text-teal-700 sm:mt-2 sm:inline-block" href="order-detail.html?id=${order.id}">Lihat Detail</a></div>
+                        ${product?.image ? `<img class="h-16 w-16 rounded-xl object-cover bg-slate-100" src="${escapeHTML(product.image)}" alt="${escapeHTML(productName)}" onerror="resetProductImage(this)">` : `<div class="grid h-16 w-16 place-items-center rounded-xl bg-slate-100 text-slate-400">${icon("package", 20)}</div>`}
+                        <div class="min-w-0 flex-1"><strong class="text-sm text-slate-900">${(order.products || []).map(item => escapeHTML(item.name || "Produk")).join(", ") || "Produk"}</strong><p class="mt-1 text-xs text-slate-500">${(order.products || []).reduce((sum, item) => sum + Number(item.quantity || 0), 0)} barang · ${escapeHTML(order.paymentMethod || "-")}</p></div>
+                        <div class="flex items-center justify-between gap-4 sm:block sm:text-right"><div><span class="block text-xs text-slate-500">Total</span><strong class="text-sm text-slate-900">${formatRupiah(order.total || 0)}</strong></div><a class="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-900 hover:border-teal-700 hover:text-teal-700 sm:mt-2 sm:inline-block" href="order-detail.html?id=${encodeURIComponent(order.id)}">Lihat Detail</a></div>
                     </div>
                 </article>`;
         }).join("") : `
