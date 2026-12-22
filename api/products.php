@@ -24,7 +24,7 @@ function productResponse(array $row): array
         'isPublished' => (bool)$row['is_published'],
         'isAvailable' => (float)$row['stock'] > 0,
         'rating' => (float)$row['rating'],
-        'sold' => (int)$row['sold'],
+        'sold' => (float)$row['sold'],
     ];
 }
 

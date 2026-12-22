@@ -50,6 +50,8 @@ if (Auth.requireBuyer()) {
         function showSuccess(orders, receiptCode, total) {
             document.querySelector("#paymentPending").classList.add("hidden");
             document.querySelector("#paymentSuccess").classList.remove("hidden");
+            const order = orders[0];
+            document.querySelector("#paymentRecipient").textContent = `${order.recipientName || currentUser.name || "-"} · ${order.recipientPhone || currentUser.phone || "-"}`;
             document.querySelector("#paymentReceiptCode").textContent = receiptCode;
             document.querySelector("#paymentSuccessTotal").textContent = formatRupiah(total);
             document.querySelector("#paymentOrderLink").href = `order-detail.html?id=${encodeURIComponent(orders[0].id)}`;
@@ -90,7 +92,7 @@ if (Auth.requireBuyer()) {
                     });
                     const result = await response.json();
                     if (!response.ok) throw new Error(result.error || "Pembayaran tidak dapat diproses.");
-                    Store.refresh();
+                    await Store.refresh();
                     const paidGroup = checkoutOrders(Store.get("orders", []));
                     showSuccess(paidGroup, result.receiptCode || paidGroup[0]?.receiptCode || "Belum tersedia", result.total || renderOrders(paidGroup));
                     toast("Pembayaran simulasi berhasil");

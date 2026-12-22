@@ -31,12 +31,3 @@ function adminSellerName(id) {
 function adminProductName(id) {
     return Store.get("products", DATA.products).find(product => product.id === Number(id))?.name || "Produk dihapus";
 }
-
-function adminSaveOrder(order, message = "Pesanan diperbarui") {
-    const orders = Store.get("orders", []);
-    const index = orders.findIndex(item => item.id === order.id);
-    if (index < 0) return toast("Pesanan tidak ditemukan", "alert-circle");
-    orders[index] = order;
-    Store.set("orders", orders);
-    toast(message);
-}

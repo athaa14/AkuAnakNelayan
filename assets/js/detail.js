@@ -8,7 +8,7 @@ if (!product) {
     document.querySelector("#productNotFound").classList.remove("hidden");
 } else {
     const seller = getSeller(product.sellerId);
-    const soldOut = product.stock <= 0;
+    const soldOut = !maxPurchaseQty(product);
     const isWishlisted = wishlistIds().includes(product.id);
     const reviews = Store.get("reviews", DATA.reviews).filter(review => review.productId === product.id);
     const gallery = [...new Set([product.image, ...product.proofImages])];
@@ -25,7 +25,7 @@ if (!product) {
     document.querySelector("#detailName").classList.toggle("text-slate-900", !soldOut);
     document.querySelector("#detailRating").textContent = product.rating;
     document.querySelector("#detailSold").textContent = `${product.sold} terjual`;
-    document.querySelector("#detailPrice").innerHTML = `${formatRupiah(product.price)} <span class="text-sm font-semibold text-slate-500">/ kg</span>`;
+    document.querySelector("#detailPrice").innerHTML = `${formatRupiah(product.price)} <span class="text-sm font-semibold text-slate-500">/${escapeHTML(product.stockUnit)}</span>`;
     document.querySelector("#detailPrice").classList.toggle("text-slate-500", soldOut);
     document.querySelector("#detailPrice").classList.toggle("text-slate-900", !soldOut);
     document.querySelector("#detailDescription").textContent = product.description;
@@ -35,7 +35,7 @@ if (!product) {
     document.querySelector("#mainDetailImage").classList.toggle("opacity-60", soldOut);
 
     document.querySelector("#detailInfo").innerHTML = [
-        ["Stok tersedia", product.stock > 0 ? `${product.stock} ${product.stockUnit}` : "Habis"],
+        ["Stok tersedia", !soldOut ? `${product.stock} ${product.stockUnit}` : "Habis"],
         ["Kesegaran", product.freshness],
         ["Tanggal tangkap", formatDate(product.catchDate)],
         ["Waktu tangkap", `${product.catchTime} WIB`]
@@ -55,13 +55,15 @@ if (!product) {
         });
     });
 
-    document.querySelector("#stockNotice").classList.toggle("hidden", product.stock > 0);
-    quantity.max = product.stock;
-    quantity.disabled = product.stock <= 0;
-    document.querySelector("#qtyMinus").disabled = product.stock <= 0;
-    document.querySelector("#qtyPlus").disabled = product.stock <= 0;
-    buyButton.disabled = product.stock <= 0;
-    addCartButton.disabled = product.stock <= 0;
+    document.querySelector("#stockNotice").classList.toggle("hidden", !soldOut);
+    document.querySelector('label[for="buyQty"]').textContent = `Jumlah pembelian (kelipatan 0,1 ${product.stockUnit})`;
+    quantity.max = maxPurchaseQty(product);
+    quantity.value = Math.min(1, Number(quantity.max));
+    quantity.disabled = soldOut;
+    document.querySelector("#qtyMinus").disabled = soldOut;
+    document.querySelector("#qtyPlus").disabled = soldOut;
+    buyButton.disabled = soldOut;
+    addCartButton.disabled = soldOut;
     wishlistButton.dataset.wishlist = product.id;
     wishlistButton.classList.toggle("text-rose-600", isWishlisted);
     wishlistButton.querySelector("span").textContent = isWishlisted ? "Hapus dari Favorit" : "Tambahkan ke Favorit";
@@ -81,30 +83,11 @@ if (!product) {
     document.querySelector("#sellerProfileLink").href = `products.html?sellerId=${seller.id}`;
     document.querySelector("#sellerProfileLink").setAttribute("aria-label", `Lihat produk milik ${seller.shopName}`);
 
-    document.querySelector("#qtyMinus").addEventListener("click", () => {
-        quantity.value = Math.max(1, Number(quantity.value) - 1);
-    });
-    document.querySelector("#qtyPlus").addEventListener("click", () => {
-        quantity.value = Math.min(product.stock, Number(quantity.value) + 1);
-    });
-    addCartButton.addEventListener("click", () => {
-        const amount = Number(quantity.value);
-        if (amount < 1 || amount > product.stock) return toast("Jumlah tidak sesuai stok", "alert-circle");
-        addToCart(product.id, amount);
-    });
-    buyButton.addEventListener("click", () => {
-        const amount = Number(quantity.value);
-        if (amount < 1 || amount > product.stock) return toast("Jumlah tidak sesuai stok", "alert-circle");
-        if (!Auth.requireBuyer()) return;
-        Store.set("cart", [...cartItems().filter(item => item.productId !== product.id), { productId: product.id, quantity: amount }]);
-        updateNavBadges();
-        location.href = "checkout.html";
-    });
-    wishlistButton.addEventListener("click", () => {
-        toggleWishlist(product.id);
-        const saved = wishlistIds().includes(product.id);
-        wishlistButton.querySelector("span").textContent = saved ? "Hapus dari Favorit" : "Tambahkan ke Favorit";
-    });
+    document.querySelector("#qtyMinus").addEventListener("click", () => quantity.stepDown());
+    document.querySelector("#qtyPlus").addEventListener("click", () => quantity.stepUp());
+    addCartButton.addEventListener("click", () => addToCart(product.id, quantity.valueAsNumber));
+    buyButton.addEventListener("click", () => buyProductNow(product.id, quantity.valueAsNumber));
+    wishlistButton.addEventListener("click", () => toggleWishlist(product.id));
     document.querySelector("#reportProductButton").addEventListener("click", () => {
         renderReportModal("product", product.id, product.name);
     });

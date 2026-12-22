@@ -30,7 +30,8 @@ if (sellerReady && sellerShop) {
             document.querySelector("#sellerOrderHeading").textContent = `Transaksi ${order.id}`;
             document.querySelector("#sellerOrderStatus").innerHTML = sellerStatusBadge(order.status);
             document.querySelector("#sellerBuyer").textContent = buyer?.name || "Pembeli";
-            document.querySelector("#sellerBuyerPhone").textContent = buyer?.phone || "Tidak tersedia";
+            document.querySelector("#sellerRecipient").textContent = order.recipientName || buyer?.name || "Tidak tersedia";
+            document.querySelector("#sellerRecipientPhone").textContent = order.recipientPhone || buyer?.phone || "Tidak tersedia";
             document.querySelector("#sellerOrderDate").textContent = formatDate(order.createdAt);
             document.querySelector("#sellerOrderAddress").textContent = order.shippingAddress || "Alamat tidak tersedia";
             document.querySelector("#sellerPayment").textContent = order.paymentMethod || "Tidak tersedia";
@@ -63,23 +64,24 @@ if (sellerReady && sellerShop) {
             document.querySelector("#advanceSellerOrder")?.addEventListener("click", advanceStatus);
         }
 
-        function advanceStatus() {
+        async function advanceStatus(event) {
             const next = nextStatus[order.status];
             if (!next || !sellerCanAdvance(order)) return;
             const time = new Date().toISOString();
             const eventName = next === "Dalam Perjalanan" ? "Pesanan dalam perjalanan" : `Pesanan ${next.toLowerCase()}`;
-            order.status = next;
-            order.history = [...(order.history || [])];
+            const updated = { ...order, status: next, history: [...(order.history || [])] };
             if (next === "Selesai" && order.paymentMethod === "COD" && order.paymentStatus !== "Dibayar") {
-                order.paymentStatus = "Dibayar";
-                order.paidAt = time;
-                order.history.push({ status: "Pembayaran COD diterima", time });
-                if (!order.soldCounted) {
-                    order.soldCounted = true;
-                }
+                updated.paymentStatus = "Dibayar";
+                updated.paidAt = time;
+                updated.history.push({ status: "Pembayaran COD diterima", time });
+                updated.soldCounted = true;
             }
-            order.history.push({ status: eventName, time });
-            saveSellerOrder(order);
+            updated.history.push({ status: eventName, time });
+            event.currentTarget.disabled = true;
+            if (await Store.saveOrder(updated)) {
+                order = updated;
+                toast("Status pesanan diperbarui");
+            }
             renderDetail();
         }
 

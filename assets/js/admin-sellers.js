@@ -35,14 +35,14 @@ if (adminReady) {
         if (window.lucide) lucide.createIcons();
     }
 
-    rows.addEventListener("click", event => {
+    rows.addEventListener("click", async event => {
         const button = event.target.closest(".toggleVerify");
         if (!button) return;
-        const sellers = Store.get("sellers", DATA.sellers);
+        const sellers = Store.draft("sellers");
         const seller = sellers.find(item => String(item.id) === button.dataset.id);
         if (!seller) return;
         seller.isVerified = seller.isVerified === false;
-        Store.set("sellers", sellers);
+        if (!await Store.set("sellers", sellers, [seller])) return;
         toast(seller.isVerified ? "Toko terverifikasi" : "Verifikasi toko dibatalkan");
         renderSellers();
     });

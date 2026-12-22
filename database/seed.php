@@ -24,11 +24,11 @@ function ensureSchema(PDO $pdo): void
     }
 }
 
-function ensureReportSchema(PDO $pdo): void
+function applySchemaMigration(PDO $pdo, string $filename): void
 {
-    $migration = file_get_contents(__DIR__ . '/migrations/002_reports.sql');
+    $migration = file_get_contents(__DIR__ . '/migrations/' . $filename);
     if ($migration === false) {
-        throw new RuntimeException('Tidak dapat membaca database/migrations/002_reports.sql.');
+        throw new RuntimeException('Tidak dapat membaca database/migrations/' . $filename);
     }
     $lines = array_filter(explode("\n", $migration), static fn(string $line): bool =>
         !str_starts_with(trim($line), '--')
@@ -42,8 +42,8 @@ function ensureReportSchema(PDO $pdo): void
         if ($statement === '') {
             continue;
         }
-        if (preg_match('/^ALTER\s+TABLE\s+sellers\s+ADD\s+COLUMN\s+([A-Za-z0-9_]+)/i', $statement, $match)) {
-            $columnCheck->execute(['sellers', $match[1]]);
+        if (preg_match('/^ALTER\s+TABLE\s+([A-Za-z0-9_]+)\s+ADD\s+COLUMN\s+([A-Za-z0-9_]+)/i', $statement, $match)) {
+            $columnCheck->execute([$match[1], $match[2]]);
             if ($columnCheck->fetchColumn() !== false) {
                 continue;
             }
@@ -62,7 +62,13 @@ $productIdMap = [];
 
 try {
     ensureSchema($pdo);
-    ensureReportSchema($pdo);
+    applySchemaMigration($pdo, '002_reports.sql');
+    applySchemaMigration($pdo, '003_order_recipients.sql');
+    $soldColumn = $pdo->query("SHOW COLUMNS FROM products LIKE 'sold'")->fetch();
+    if ($soldColumn && !str_starts_with($soldColumn['Type'], 'decimal(')) {
+        applySchemaMigration($pdo, '004_fractional_sales.sql');
+    }
+    applySchemaMigration($pdo, '005_review_visibility.sql');
     $pdo->beginTransaction();
 
     $userInsert = $pdo->prepare(
@@ -180,8 +186,8 @@ try {
 
     $orderInsert = $pdo->prepare(
         'INSERT IGNORE INTO orders
-         (id, user_id, seller_id, shipping_address, payment_method, note, subtotal, shipping_cost, total, status, stock_deducted, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+         (id, user_id, seller_id, shipping_address, recipient_name, recipient_phone, payment_method, note, subtotal, shipping_cost, total, status, stock_deducted, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
     $itemInsert = $pdo->prepare(
         'INSERT INTO order_items (order_id, product_id, seller_id, product_name, price, quantity, subtotal)
@@ -190,10 +196,13 @@ try {
     $historyInsert = $pdo->prepare(
         'INSERT INTO order_history (order_id, status, changed_at) VALUES (?, ?, ?)'
     );
+    $fixtureUsers = array_column($fixture['users'], null, 'id');
     foreach ($fixture['orders'] as $order) {
+        $buyer = $fixtureUsers[$order['userId']] ?? [];
         $orderInsert->execute([
             $order['id'], $userIdMap[(string)$order['userId']] ?? (string)$order['userId'],
             $sellerIdMap[(int)$order['sellerId']] ?? (int)$order['sellerId'], $order['shippingAddress'],
+            $order['recipientName'] ?? $buyer['name'] ?? '', $order['recipientPhone'] ?? $buyer['phone'] ?? '',
             $order['paymentMethod'], $order['note'], $order['subtotal'], $order['shippingCost'],
             $order['total'], $order['status'], !empty($order['stockDeducted']) ? 1 : 0,
             str_replace('T', ' ', $order['createdAt']),

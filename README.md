@@ -47,6 +47,16 @@ Seluruh perubahan laporan, status toko, dan notifikasi disimpan di MySQL dan dil
 
 Admin dan penjual dapat mengunggah foto utama produk; penjual juga dapat mengunggah foto dokumentasi tambahan. File JPG, PNG, atau WebP (maksimal 5 MB per file) disimpan di `uploads/products/`, sementara path relatifnya disimpan pada kolom `image` dan `proof_images` di MySQL. Pastikan folder tersebut dapat ditulis oleh PHP. Jika batas PHP lebih kecil, sesuaikan `upload_max_filesize` (minimal `5M`) dan `post_max_size` (minimal `8M`) pada `php.ini` Laragon yang aktif, lalu restart Laragon.
 
+### Migrasi pesanan dan ulasan
+
+Untuk database lama yang sudah menjalankan migrasi `002`, buat cadangan dahulu dan jalankan secara berurutan **sekali** pada database aplikasi: `database/migrations/003_order_recipients.sql`, `004_fractional_sales.sql`, lalu `005_review_visibility.sql`. Database baru dari `database/schema.sql` sudah menyertakan semua kolom. Di lingkungan demo, `php database/seed.php` juga menerapkan migrasi yang diperlukan sekaligus menambahkan data demo yang belum ada.
+
+Harga berlaku per satuan produk (kg atau ton). Jumlah pembelian menggunakan kelipatan 0,1 satuan. Beli Sekarang tidak mengosongkan keranjang.
+
+### Tes regresi transaksi
+
+Dari direktori project, jalankan `lerd php tests/transactions.php` (atau `php tests/transactions.php` pada PHP lokal). Gunakan **server MySQL pengembangan** dengan izin membuat dan menghapus database uji, PHP CLI, `pdo_mysql`, `curl`, dan `proc_open`. Tes membuat database `qa_aan_*` dan server loopback sementara, lalu membersihkannya setelah selesai. Tes tidak membutuhkan kredensial admin asli.
+
 ## Akun Demo
 
 - Buyer: `andi@example.com` — password demo `1234`

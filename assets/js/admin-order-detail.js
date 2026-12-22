@@ -1,7 +1,7 @@
 if (adminReady) {
     const id = decodeURIComponent(new URLSearchParams(location.search).get("id") || "");
     const orders = Store.get("orders", []);
-    const order = orders.find(item => item.id === id);
+    let order = orders.find(item => item.id === id);
 
     if (!order) {
         document.querySelector("#orderNotFound").classList.remove("hidden");
@@ -25,8 +25,11 @@ if (adminReady) {
                 <div class="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold text-slate-900"><span>Total pembayaran</span><strong>${formatRupiah(order.total)}</strong></div>
             `;
 
+            const buyer = adminFindUser(order.userId);
             const info = [
-                ["Pembeli", adminFindUser(order.userId)?.name || "Pembeli"],
+                ["Pembeli", buyer?.name || "Pembeli"],
+                ["Penerima", order.recipientName || buyer?.name || "-"],
+                ["Telepon penerima", order.recipientPhone || buyer?.phone || "-"],
                 ["Toko", adminSellerName(order.sellerId)],
                 ["Alamat pengiriman", order.shippingAddress || "-"],
                 ["Metode pembayaran", order.paymentMethod || "-"],
@@ -47,33 +50,33 @@ if (adminReady) {
             return Store.get("products", DATA.products).find(product => product.id === Number(productId))?.stockUnit || "unit";
         }
 
-        confirmButton.addEventListener("click", () => {
+        async function saveOrder(next, message) {
+            confirmButton.disabled = cancelButton.disabled = true;
+            if (await Store.saveOrder(next)) {
+                order = next;
+                toast(message);
+            }
+            renderDetail();
+        }
+
+        confirmButton.addEventListener("click", async () => {
             if (order.status !== "Belum Dibayar" || order.checkoutId) return;
             const time = new Date().toISOString();
-            order.status = "Dikemas";
-            order.paymentStatus = "Dibayar";
-            order.paidAt = time;
-            order.soldCounted = true;
-            order.history = [...(order.history || []), { status: "Pembayaran dikonfirmasi", time }];
-            adminSaveOrder(order, "Pembayaran dikonfirmasi");
-            renderDetail();
+            await saveOrder({
+                ...order, status: "Dikemas", paymentStatus: "Dibayar", paidAt: time, soldCounted: true,
+                history: [...(order.history || []), { status: "Pembayaran dikonfirmasi", time }]
+            }, "Pembayaran dikonfirmasi");
         });
 
-        cancelButton.addEventListener("click", () => {
+        cancelButton.addEventListener("click", async () => {
             if (["Selesai", "Dibatalkan"].includes(order.status)) return;
             if (!window.confirm(`Batalkan pesanan ${order.id}?`)) return;
             const time = new Date().toISOString();
-            order.status = "Dibatalkan";
-            if (order.paymentStatus && order.paymentStatus !== "Dibayar") order.paymentStatus = "Dibatalkan";
-            order.stockRestored = true;
-            order.history = [...(order.history || []), { status: "Pesanan dibatalkan admin", time }];
-            if (order.checkoutId && order.paymentMethod !== "COD") {
-                const activeCheckoutOrders = orders.filter(item => item.checkoutId === order.checkoutId && item.status !== "Dibatalkan");
-                const checkoutTotal = activeCheckoutOrders.reduce((sum, item) => sum + Number(item.total || 0), 0);
-                activeCheckoutOrders.forEach(item => { item.checkoutTotal = checkoutTotal; });
-            }
-            adminSaveOrder(order, "Pesanan dibatalkan");
-            renderDetail();
+            await saveOrder({
+                ...order, status: "Dibatalkan", paymentStatus: "Dibatalkan",
+                stockRestored: true, stockDeducted: false, soldCounted: false,
+                history: [...(order.history || []), { status: "Pesanan dibatalkan admin", time }]
+            }, "Pesanan dibatalkan");
         });
 
         renderDetail();

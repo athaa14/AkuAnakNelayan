@@ -9,3 +9,27 @@ body.font-sans {
 .font-heading {
     font-family: "Plus Jakarta Sans", sans-serif;
 }
+
+/* Page banners and product facts only; keep amber for warnings and statuses. */
+main header.bg-amber-50,
+#detailInfo > .bg-amber-50 {
+    background-color: #e0f2fe;
+}
+
+/* Let nested tracks shrink so wide tables and charts scroll inside their cards. */
+#adminMainSlot .grid > * {
+    min-width: 0;
+}
+
+#adminMainSlot :is(input, select, textarea, label, .overflow-x-auto) {
+    max-width: 100%;
+}
+
+#adminMainSlot,
+#adminSidebar {
+    overflow-wrap: anywhere;
+}
+
+#adminMainSlot table {
+    overflow-wrap: normal;
+}
