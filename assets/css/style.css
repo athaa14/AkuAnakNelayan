@@ -10,6 +10,34 @@ body.font-sans {
     font-family: "Plus Jakarta Sans", sans-serif;
 }
 
+.auth-coast {
+    background: #073655;
+    padding: clamp(2rem, 5vw, 6rem);
+    padding-bottom: 72%;
+    color: white;
+    position: relative;
+    isolation: isolate;
+}
+
+.auth-coast::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    z-index: -1;
+    aspect-ratio: 651 / 565;
+    background: linear-gradient(#073655, transparent 38%),
+        url('../images/nelayan.jpg') 75% bottom / cover no-repeat;
+}
+
+.auth-coast h2 {
+    max-width: 16ch;
+    margin-top: 1rem;
+    font-size: clamp(2rem, 3.4vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -.035em;
+    line-height: 1.12;
+}
+
 /* Page banners and product facts only; keep amber for warnings and statuses. */
 main header.bg-amber-50,
 #detailInfo > .bg-amber-50 {

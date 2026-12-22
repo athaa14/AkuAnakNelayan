@@ -9,10 +9,13 @@
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-slate-800">
     <main class="grid flex-1 lg:grid-cols-2">
-        <div class="relative hidden min-h-[650px] lg:block"><img class="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1534043464124-3be32fe000c9?auto=format&fit=crop&w=1200&q=85" alt="Perahu nelayan di Pangandaran"><div class="absolute inset-0 bg-slate-900/45"></div><div class="absolute bottom-12 left-12 max-w-lg text-white"><p class="text-xs font-extrabold uppercase tracking-[.2em]">AkuAnakNelayan</p><h2 class="mt-3 font-heading text-4xl font-extrabold">Kesegaran laut, dekat dengan rumah.</h2></div></div>
+        <aside class="auth-coast hidden lg:block">
+            <p class="text-xs font-bold uppercase tracking-[.2em] text-cyan-200">Pesisir Pangandaran</p>
+            <h2 class="font-heading">Dari laut lepas,<br><span class="text-cyan-300">ke meja makan.</span></h2>
+        </aside>
         <div class="grid place-items-center px-5 py-12 sm:px-10">
             <form class="w-full max-w-md" id="authForm" data-auth-mode="login">
-                <a class="font-heading text-lg font-extrabold text-slate-900" href="../">Laut <span class="text-teal-700">Pangandaran</span></a>
+                <a class="inline-block" href="index.html"><img class="w-48" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan"></a>
                 <h1 class="mt-10 font-heading text-3xl font-extrabold text-slate-900">Selamat datang</h1><p class="mt-2 text-sm text-slate-500">Masuk untuk mengelola belanja atau toko Anda.</p>
                 <label class="mt-6 block text-xs font-bold text-slate-600">Email<input class="mt-1.5 min-h-12 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="email" type="email" autocomplete="email" required></label>
                 <label class="mt-4 block text-xs font-bold text-slate-600">Password

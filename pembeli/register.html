@@ -9,10 +9,13 @@
 </head>
 <body class="flex min-h-screen flex-col bg-white font-sans text-slate-800">
     <main class="grid flex-1 lg:grid-cols-2">
-        <div class="relative hidden min-h-[650px] lg:block"><img class="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1534043464124-3be32fe000c9?auto=format&fit=crop&w=1200&q=85" alt="Perahu nelayan di Pangandaran"><div class="absolute inset-0 bg-slate-900/45"></div><div class="absolute bottom-12 left-12 max-w-lg text-white"><p class="text-xs font-extrabold uppercase tracking-[.2em]">AkuAnakNelayan</p><h2 class="mt-3 font-heading text-4xl font-extrabold">Belanja langsung dari nelayan lokal.</h2></div></div>
+        <aside class="auth-coast hidden lg:block">
+            <p class="text-xs font-bold uppercase tracking-[.2em] text-cyan-200">Pesisir Pangandaran</p>
+            <h2 class="font-heading">Lebih dekat dengan <span class="text-cyan-300">nelayan lokal.</span></h2>
+        </aside>
         <div class="grid place-items-center px-5 py-10 sm:px-10">
             <form class="w-full max-w-md" id="authForm" data-auth-mode="register">
-                <a class="font-heading text-lg font-extrabold text-slate-900" href="index.html">Laut <span class="text-teal-700">Pangandaran</span></a>
+                <a class="inline-block" href="index.html"><img class="w-48" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan"></a>
                 <h1 class="mt-7 font-heading text-3xl font-extrabold text-slate-900" id="authHeading">Buat akun pembeli</h1><p class="mt-2 text-sm text-slate-500" id="authDescription">Daftar untuk mulai berbelanja hasil laut Pangandaran.</p>
                 <div class="mt-6 grid gap-3 sm:grid-cols-2">
                     <label class="text-xs font-bold text-slate-600 sm:col-span-2">Nama lengkap<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="name" placeholder="Nama lengkap" required></label>
