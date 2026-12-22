@@ -43,8 +43,8 @@ function validateAccountInput(array $input, bool $seller): array
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
         respond(['error' => 'Format email tidak valid.'], 422);
     }
-    if (!preg_match('/^[0-9+() -]{8,20}$/', $phone)) {
-        respond(['error' => 'Format nomor telepon tidak valid (8–20 karakter).'], 422);
+    if (!isValidPhone($phone)) {
+        respond(['error' => PHONE_ERROR], 422);
     }
     if ($address === '' || strlen($address) > 500) {
         respond(['error' => 'Alamat wajib diisi (maksimal 500 karakter).'], 422);

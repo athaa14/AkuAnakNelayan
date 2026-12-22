@@ -134,6 +134,16 @@ function requireCsrf(): void
     }
 }
 
+const PHONE_ERROR = 'Gunakan 8–15 digit nomor telepon, maksimal 20 karakter. Tanda + hanya boleh di awal.';
+
+function isValidPhone(string $phone): bool
+{
+    $phone = trim($phone);
+    if (!preg_match('/^\+?[0-9() -]+$/D', $phone) || strlen($phone) > 20) return false;
+    $digits = strlen(str_replace(['+', ' ', '-', '(', ')'], '', $phone));
+    return $digits >= 8 && $digits <= 15;
+}
+
 function isValidProductImageReference(string $image): bool
 {
     return (filter_var($image, FILTER_VALIDATE_URL) !== false

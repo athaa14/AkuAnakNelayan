@@ -14,6 +14,7 @@ if (Auth.requireBuyer()) {
     form.elements.name.value = current.name;
     form.elements.email.value = current.email;
     form.elements.phone.value = current.phone;
+    bindPhoneValidation(form.elements.phone);
     form.elements.address.value = current.address || "";
 
     form.addEventListener("submit", async event => {

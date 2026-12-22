@@ -21,7 +21,7 @@
                 <form id="profileForm" class="mt-5 grid gap-4 sm:grid-cols-2">
                     <label class="text-xs font-bold text-slate-600">Nama lengkap<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="name" maxlength="120" required></label>
                     <label class="text-xs font-bold text-slate-600">Email<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="email" type="email" maxlength="190" required></label>
-                    <label class="text-xs font-bold text-slate-600">Nomor telepon<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="phone" pattern="[0-9+() -]{8,20}" required></label>
+                    <label class="text-xs font-bold text-slate-600">Nomor telepon<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
                     <label class="text-xs font-bold text-slate-600">Tanggal bergabung<input id="profileJoinedAt" class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-normal" value="-" disabled></label>
                     <label class="text-xs font-bold text-slate-600 sm:col-span-2">Alamat<textarea class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" name="address" rows="3" maxlength="500" required></textarea></label>
                     <div class="flex flex-wrap gap-3 sm:col-span-2"><button class="rounded-lg bg-teal-700 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 hover:bg-teal-800" type="submit">Simpan Perubahan</button></div>

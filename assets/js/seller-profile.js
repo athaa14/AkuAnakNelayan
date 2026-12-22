@@ -10,6 +10,7 @@ if (sellerReady && sellerShop) {
     form.elements.shopName.value = sellerShop.shopName;
     form.elements.ownerName.value = sellerShop.ownerName;
     form.elements.phone.value = sellerShop.phone || currentUser.phone;
+    bindPhoneValidation(form.elements.phone);
     form.elements.location.value = sellerShop.location;
     form.elements.description.value = sellerShop.description || "";
     form.elements.image.value = sellerShop.image || currentUser.profileImage;

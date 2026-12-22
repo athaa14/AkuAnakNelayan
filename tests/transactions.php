@@ -73,6 +73,16 @@ try {
         check($snapshot['currentUser']['role'] === $role, "login $role");
         if ($role === 'seller') $sellerId = (int)$snapshot['currentUser']['sellerId'];
     }
+    $account = ['action' => 'register', 'name' => 'QA Buyer', 'email' => 'qa-buyer@example.com',
+        'address' => 'Pangandaran', 'password' => $password, 'phone' => '+62 812-3456-7890'];
+    foreach (['--------', '12+3456789', '1234567-', '1234567890123456'] as $invalid) {
+        api('newBuyer', 'session', ['phone' => $invalid] + $account, 422);
+    }
+    $registered = api('newBuyer', 'session', $account, 201)['user'];
+    check($registered['phone'] === $account['phone'], 'registration requires 8–15 digits and accepts formatted numbers');
+    api('newBuyer', 'data', ['key' => 'users', 'value' => [['phone' => '--------'] + $registered]], 422);
+    api('seller', 'data', ['key' => 'sellers', 'value' => [['id' => $sellerId, 'phone' => '--------']]], 422);
+    check(api('newBuyer')['currentUser']['phone'] === $account['phone'], 'invalid profile and shop phones rejected');
     $first = (int)$pdo->query("SELECT id FROM products WHERE seller_id=$sellerId AND stock>=3 LIMIT 1")->fetchColumn();
     $second = (int)$pdo->query("SELECT id FROM products WHERE seller_id<>$sellerId AND stock>=3 LIMIT 1")->fetchColumn();
     $inventory = static fn() => array_map('floatval', $pdo->query("SELECT stock,sold FROM products WHERE id=$first")->fetch(PDO::FETCH_NUM));
@@ -83,6 +93,8 @@ try {
     api('buyer', 'data', ['key' => 'cart', 'value' => $items]);
     api('buyer', 'data', ['key' => 'wishlist', 'value' => [$first]]);
     $direct = ['buyNow' => true, 'items' => [$items[0]], 'paymentMethod' => 'COD'] + $form;
+    api('buyer', 'orders', ['recipientPhone' => '--------'] + $direct, 422);
+    check($inventory() === [$stock, $sold], 'invalid recipient phone does not reserve inventory');
     $cod = api('buyer', 'orders', $direct, 201)['orderIds'][0];
     $buyer = api('buyer');
     check(count($buyer['cart']) === 2 && $buyer['wishlist'] === [$first], 'direct checkout preserves cart and wishlist');
@@ -108,8 +120,17 @@ try {
     changeStatus('admin', $id, 'Dibatalkan');
     changeStatus('admin', $id, 'Dibatalkan');
     check($inventory() === [$stock, $sold], 'admin cancellation restores stock and sold once');
-    $cod = api('buyer', 'orders', $direct, 201)['orderIds'][0];
+    $cod = api('newBuyer', 'orders', $direct, 201)['orderIds'][0];
+    $review = ['id' => (int)$pdo->query('SELECT COALESCE(MAX(id),0)+1 FROM reviews')->fetchColumn(),
+        'productId' => $first, 'rating' => 5, 'comment' => 'Produk segar'];
+    api('newBuyer', 'data', ['key' => 'reviews', 'value' => [$review]], 422);
     foreach (['Dikirim', 'Dalam Perjalanan', 'Selesai'] as $status) changeStatus('seller', $cod, $status);
+    $completed = api('newBuyer')['orders'][0];
+    check($completed['paymentStatus'] === 'Dibayar' && $completed['paidAt']
+        && array_column($completed['history'], 'status') === ['Pesanan dibuat', 'Pesanan dikemas', 'Dikirim', 'Dalam Perjalanan', 'Selesai']
+        && count(array_filter(array_column($completed['history'], 'time'))) === 5, 'COD payment and tracking history');
+    api('newBuyer', 'data', ['key' => 'reviews', 'value' => [$review]]);
+    check(in_array($review['id'], array_column(api('buyer')['reviews'], 'id'), true), 'review published only after completion');
     changeStatus('admin', $cod, 'Dibatalkan', 409);
     check($inventory() === [$stock - 0.5, $sold + 0.5], 'COD completion and terminal state');
     $reviews = api('admin')['reviews'];
