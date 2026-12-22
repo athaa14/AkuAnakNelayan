@@ -1,7 +1,13 @@
 renderNavbar("home");
 const siteContent = Store.get("siteContent", DATA.siteContent);
 document.querySelector("#heroEyebrow").textContent = siteContent.heroEyebrow;
-document.querySelector("#heroTitle").textContent = siteContent.heroTitle;
+const heroTitle = document.querySelector("#heroTitle");
+const title = siteContent.heroTitle.trim();
+const highlight = document.createElement("span");
+highlight.className = "text-cyan-300";
+const firstPhrase = title.match(/^[^,]+,|^\S+/)?.[0] ?? "";
+highlight.textContent = firstPhrase;
+heroTitle.replaceChildren(highlight, title.slice(firstPhrase.length));
 document.querySelector("#heroDescription").textContent = siteContent.heroDescription;
 document.querySelector("#heroImage").src = siteContent.heroImage;
 const products = catalogProducts();
