@@ -76,10 +76,10 @@ function setFormLoading(loading, label = submitLabel) {
 }
 
 if (isRegister) {
+    bindPhoneValidation(authForm.elements.phone);
     const validators = {
         name: [value => value.length > 0, "Nama lengkap wajib diisi."],
         email: [value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), "Format email tidak valid."],
-        phone: [value => /^[0-9+() -]{8,20}$/.test(value), "Format nomor telepon tidak valid (8–20 karakter)."],
         address: [value => value.length > 0, "Alamat wajib diisi."],
         shopName: [value => value.length > 0, "Nama toko wajib diisi."],
         description: [value => value.trim().length >= 10, "Deskripsi toko minimal 10 karakter."],

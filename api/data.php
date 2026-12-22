@@ -480,9 +480,9 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
                 $pdo->rollBack();
                 respond(['error' => 'Format email tidak valid.'], 422);
             }
-            if (!preg_match('/^[0-9+() -]{8,20}$/', $phone)) {
+            if (!isValidPhone($phone)) {
                 $pdo->rollBack();
-                respond(['error' => 'Format nomor telepon tidak valid (8–20 karakter).'], 422);
+                respond(['error' => PHONE_ERROR], 422);
             }
             if ($address === '' || strlen($address) > 500) {
                 $pdo->rollBack();
@@ -545,10 +545,15 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
             if (!is_array($item)) continue;
             $id = (int)($item['id'] ?? 0);
             if ($role === 'seller' && $id !== (int)($user['sellerId'] ?? 0)) continue;
+            $phone = trim((string)($item['phone'] ?? ''));
+            if (!isValidPhone($phone)) {
+                $pdo->rollBack();
+                respond(['error' => PHONE_ERROR], 422);
+            }
             $values = [
                 $id, (string)($item['ownerUserId'] ?? ''), substr((string)($item['shopName'] ?? ''), 0, 120),
                 substr((string)($item['ownerName'] ?? ''), 0, 120), substr((string)($item['location'] ?? ''), 0, 160),
-                substr((string)($item['phone'] ?? ''), 0, 30), (float)($item['rating'] ?? 0),
+                $phone, (float)($item['rating'] ?? 0),
                 (int)($item['totalProducts'] ?? 0), $role === 'admin' && !empty($item['isVerified']) ? 1 : 0,
                 substr((string)($item['description'] ?? ''), 0, 1000), substr((string)($item['image'] ?? ''), 0, 500),
                 $item['joinedAt'] ?? null,
@@ -634,7 +639,7 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
         $pdo->beginTransaction();
         $update = $pdo->prepare('UPDATE orders SET status=?, payment_status=?,
             paid_at=CASE WHEN ? THEN COALESCE(paid_at,CURRENT_TIMESTAMP) ELSE paid_at END WHERE id=?');
-        $historyInsert = $pdo->prepare('INSERT INTO order_history (order_id,status,changed_at) VALUES (?,?,?)');
+        $historyInsert = $pdo->prepare('INSERT INTO order_history (order_id,status,changed_at) VALUES (?,?,CURRENT_TIMESTAMP)');
         foreach ($value as $item) {
             if (!is_array($item) || empty($item['id'])) continue;
             $id = (string)$item['id'];
@@ -691,7 +696,7 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
                         foreach ($itemQuery->fetchAll() as $orderItem) $increment->execute([$orderItem['quantity'], $orderItem['product_id']]);
                     }
                 }
-                $historyInsert->execute([$id, $newStatus, CURRENT_TIMESTAMP]);
+                $historyInsert->execute([$id, $newStatus]);
             }
         }
         $pdo->commit();

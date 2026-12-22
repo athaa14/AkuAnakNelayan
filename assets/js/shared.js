@@ -116,6 +116,18 @@ function maxPurchaseQty(product) {
     return Math.min(10000, Math.floor((product?.stock || 0) * 10) / 10);
 }
 
+function bindPhoneValidation(input) {
+    function validate() {
+        const phone = input.value.trim();
+        const digits = phone.replace(/\D/g, "").length;
+        const valid = /^\+?[0-9() -]+$/.test(phone) && phone.length <= 20 && digits >= 8 && digits <= 15;
+        input.setCustomValidity(valid ? "" : "Gunakan 8–15 digit nomor telepon, maksimal 20 karakter. Tanda + hanya boleh di awal.");
+    }
+    input.addEventListener("input", validate);
+    input.addEventListener("change", validate);
+    validate();
+}
+
 function validPurchaseQty(product, quantity) {
     return Number.isInteger(quantity * 10) && quantity >= 0.1 && quantity <= maxPurchaseQty(product);
 }

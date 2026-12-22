@@ -69,7 +69,7 @@ try {
     $recipientPhone = $input['recipientPhone'] ?? $user['phone'] ?? '';
     if (!is_string($recipientName) || !is_string($recipientPhone)
         || !preg_match('/^.{1,120}$/uD', trim($recipientName))
-        || (isset($input['recipientPhone']) && !preg_match('/^[0-9+() -]{8,30}$/D', trim($recipientPhone)))) {
+        || !isValidPhone($recipientPhone)) {
         respond(['error' => 'Nama atau nomor telepon penerima tidak valid.'], 422);
     }
     $address = trim((string)($input['shippingAddress'] ?? ''));

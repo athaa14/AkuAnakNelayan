@@ -37,6 +37,7 @@ if (Auth.requireBuyer()) {
         const form = document.querySelector("#checkoutForm");
         form.elements.name.value = current.name;
         form.elements.phone.value = current.phone;
+        bindPhoneValidation(form.elements.phone);
         form.elements.address.value = current.address;
         document.querySelector("#checkoutLayout").classList.remove("hidden");
         document.querySelector("#checkoutItems").innerHTML = [...groups.entries()].map(([sellerId, items]) => {

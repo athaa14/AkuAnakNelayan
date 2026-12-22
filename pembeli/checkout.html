@@ -20,7 +20,7 @@
                         <h2 class="font-heading text-lg font-extrabold text-slate-900">Informasi Penerima</h2>
                         <div class="mt-5 grid gap-4 sm:grid-cols-2">
                             <label class="text-xs font-bold text-slate-600">Nama penerima<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800" name="name" maxlength="120" required></label>
-                            <label class="text-xs font-bold text-slate-600">Nomor telepon<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800" name="phone" type="tel" pattern="[0-9+() -]{8,20}" maxlength="20" required></label>
+                            <label class="text-xs font-bold text-slate-600">Nomor telepon<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800" name="phone" type="tel" autocomplete="tel" maxlength="20" required></label>
                             <label class="text-xs font-bold text-slate-600 sm:col-span-2">Alamat pengiriman<textarea class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800" name="address" rows="3" maxlength="500" required></textarea></label>
                             <label class="text-xs font-bold text-slate-600 sm:col-span-2">Catatan untuk penjual<textarea class="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800" name="note" rows="2" maxlength="1000" placeholder="Contoh: kirim sebelum sore"></textarea></label>
                         </div>
