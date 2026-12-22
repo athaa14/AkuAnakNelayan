@@ -120,6 +120,11 @@ const Store = {
     }
 };
 
+const siteIcon = document.createElement("link");
+siteIcon.rel = "icon";
+siteIcon.href = new URL("../images/favicon.png", document.currentScript.src).href;
+document.head.append(siteIcon);
+
 // Page scripts depend on the initial snapshot and some expose global click handlers.
 async function startPage(entry) {
     const main = document.querySelector("main");

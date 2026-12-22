@@ -467,8 +467,7 @@ function renderNavbar(active = "") {
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div class="mx-auto flex h-[72px] max-w-7xl items-center gap-2 px-4 sm:gap-6 sm:px-6 lg:px-8">
                 <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../pembeli/index.html">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white">${icon("waves", 23)}</span>
-                    <span class="font-heading text-[15px] font-extrabold leading-tight sm:text-lg">AkuAnakNelayan<small class="mt-0.5 hidden font-sans text-[9px] font-bold leading-none tracking-[.18em] text-teal-700 sm:block">MARKETPLACE HASIL LAUT</small></span>
+                    <img class="w-36 sm:w-44" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
                 </a>
                 <nav id="navLinks" class="absolute left-0 right-0 top-[72px] hidden flex-col gap-5 border-b border-slate-200 bg-white p-5 shadow-lg md:static md:ml-auto md:flex md:flex-row md:items-center md:border-0 md:bg-transparent md:p-0 md:shadow-none">${navLinks}</nav>
                 <div class="ml-auto flex items-center gap-2 md:ml-0">
@@ -518,8 +517,8 @@ function renderSellerNavbar(active = "") {
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
             <div class="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
                 <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../seller/seller-dashboard.html">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white">${icon("waves", 23)}</span>
-                    <span class="font-heading text-base font-extrabold leading-tight">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA PENJUAL</small></span>
+                    <img class="w-36" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
+                    <small class="rounded-md bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-800">Penjual</small>
                 </a>
                 <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
                 <div class="ml-auto flex items-center gap-2 md:order-3">
@@ -582,8 +581,8 @@ function renderAdminNavbar(active = "") {
                     ${icon("menu", 20)}
                 </button>
                 <a class="flex min-w-0 items-center gap-3 text-slate-900" href="../admin/admin-dashboard.html">
-                    <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-900 text-white sm:grid">${icon("waves", 23)}</span>
-                    <span class="truncate font-heading text-sm font-extrabold leading-tight sm:text-base">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
+                    <img class="min-w-0 w-36" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
+                    <small class="hidden rounded-md bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-800 sm:block">Admin</small>
                 </a>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
                     ${userProfileChip(admin, "../admin/admin-settings.html")}
@@ -676,9 +675,8 @@ function renderFooter() {
         <footer class="mt-16 bg-slate-900 text-white ${adminLayout ? "w-full" : ""}">
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
                 <div>
-                    <a class="flex items-center gap-3 font-heading text-lg font-extrabold" href="../pembeli/index.html">
-                        <span class="grid h-10 w-10 place-items-center rounded-xl bg-white text-slate-900">${icon("waves", 23)}</span>
-                        AkuAnakNelayan
+                    <a class="inline-block rounded-xl bg-white px-3 py-1" href="../pembeli/index.html">
+                        <img class="w-40" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
                     </a>
                     <p class="mt-4 max-w-xs text-sm leading-6 text-slate-300">Marketplace hasil laut langsung dari nelayan Pangandaran.</p>
                 </div>
