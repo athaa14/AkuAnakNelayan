@@ -19,7 +19,7 @@
     "pages": {
       "help": {
         "title": "Bantuan",
-        "body": "Cari produk, baca detail stok dan dokumentasi tangkapan, lalu tambahkan ke keranjang. Transfer bank dan e-wallet menggunakan pembayaran simulasi, bukan transaksi uang sungguhan. Pesanan COD dibayar kepada kurir saat diterima.\n\nSetelah pembayaran simulasi dikonfirmasi, pesanan diproses oleh penjual sesuai alur status."
+        "body": "Cari produk, baca detail stok dan dokumentasi tangkapan, lalu tambahkan ke keranjang. Pembayaran dapat dilakukan melalui transfer bank, e-wallet, atau COD yang dibayar kepada kurir saat diterima.\n\nSetelah pembayaran dikonfirmasi, pesanan diproses oleh penjual sesuai alur status."
       },
       "about": {
         "title": "Tentang Kami",
@@ -31,11 +31,11 @@
       },
       "terms": {
         "title": "Syarat dan Ketentuan",
-        "body": "Seluruh transaksi di website ini adalah simulasi untuk keperluan demonstrasi. Tidak ada pembayaran, pengiriman, atau jaminan produk yang sesungguhnya.\n\nDokumentasi hasil tangkapan berasal dari penjual dan belum diverifikasi secara independen."
+        "body": "Seluruh transaksi yang dilakukan di website ini mengikuti alur pemesanan, pembayaran, dan pengiriman yang tercatat pada sistem.\n\nDokumentasi hasil tangkapan berasal dari penjual dan belum diverifikasi secara independen."
       },
       "shipping": {
         "title": "Kebijakan Pengiriman",
-        "body": "Biaya pengiriman dihitung per toko sesuai pengaturan admin dan bersifat simulasi. Tidak ada integrasi dengan jasa ekspedisi.\n\nStatus pengiriman pada halaman pesanan hanya merupakan rangkaian simulasi."
+        "body": "Biaya pengiriman dihitung per toko sesuai pengaturan admin.\n\nStatus pengiriman pada halaman pesanan mengikuti alur pemrosesan oleh penjual."
       },
       "contact": {
         "title": "Hubungi Kami",
