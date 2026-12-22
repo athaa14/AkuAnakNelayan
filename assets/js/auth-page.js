@@ -2,6 +2,24 @@ const authForm = document.getElementById("authForm");
 const isRegister = authForm.dataset.authMode === "register";
 renderNavbar("");
 const authError = document.querySelector("#authError");
+const authSuccess = document.querySelector("#authSuccess");
+
+function showAuthMessage(type, message) {
+    authError.textContent = type === "error" ? message : "";
+    authSuccess.textContent = type === "success" ? message : "";
+    authError.classList.toggle("hidden", type !== "error");
+    authSuccess.classList.toggle("hidden", type !== "success");
+    if (type === "error") toast(message, "alert-circle", 4000);
+}
+
+function redirectAfterAuth(role) {
+    location.href = role === "seller"
+        ? "../seller/seller-dashboard.html"
+        : role === "admin"
+            ? "../admin/admin-dashboard.html"
+            : "../pembeli/index.html";
+}
+
 const passwordInput = authForm.elements.password;
 const confirmInput = isRegister ? authForm.elements.confirm : null;
 const sellerFields = document.getElementById("sellerFields");
@@ -57,7 +75,7 @@ if (isRegister) {
 
     passwordInput.addEventListener("input", validatePasswordMatch);
     confirmInput.addEventListener("input", () => {
-        authError.textContent = "";
+        showAuthMessage("", "");
         validatePasswordMatch();
     });
     confirmInput.addEventListener("change", validatePasswordMatch);
@@ -66,24 +84,30 @@ if (isRegister) {
 // The submit handler validates the form before creating an account or logging in.
 authForm.addEventListener("submit", async event => {
     event.preventDefault();
-    authError.textContent = "";
+    showAuthMessage("", "");
     if (!authForm.reportValidity()) return;
 
     const data = Object.fromEntries(new FormData(authForm));
     if (isRegister) {
         const result = await Auth.register(data, isSellerRegistration ? "seller" : "buyer");
         if (result.error) {
-            authError.textContent = result.error;
+            showAuthMessage("error", `Pendaftaran gagal: ${result.error}`);
             return;
         }
-        location.href = result.user.role === "seller" ? "../seller/seller-dashboard.html" : "../pembeli/profile.html";
+        const message = `Berhasil mendaftar sebagai ${roleLabel(result.user.role)} — ${result.user.name}`;
+        showAuthMessage("success", message);
+        setAuthFlash(message);
+        setTimeout(() => redirectAfterAuth(result.user.role), 700);
         return;
     }
     const result = await Auth.login(data.email, data.password);
     if (result.error) {
-        authError.textContent = result.error;
+        showAuthMessage("error", `Login gagal (${data.email}): ${result.error}`);
         return;
     }
     const user = result.user;
-    location.href = user.role === "seller" ? "../seller/seller-dashboard.html" : user.role === "admin" ? "../admin/admin-dashboard.html" : "../pembeli/index.html";
+    const message = `Berhasil login sebagai ${roleLabel(user.role)} — ${user.name} (${user.email})`;
+    showAuthMessage("success", message);
+    setAuthFlash(message);
+    setTimeout(() => redirectAfterAuth(user.role), 700);
 });

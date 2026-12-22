@@ -281,23 +281,76 @@ function renderReportModal(targetType, targetId, targetName) {
     if (window.lucide) lucide.createIcons();
 }
 
-function toast(message, iconName = "check-circle") {
+function toast(message, iconName = "check-circle", duration = 2600) {
     let element = document.querySelector(".toast");
     if (!element) {
         // createElement builds the reusable toast notification in the DOM.
         element = document.createElement("div");
-        element.className = "toast fixed bottom-5 right-5 z-[100] flex translate-y-4 items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-xl transition-all";
+        element.className = "toast fixed left-1/2 top-4 z-[100] flex max-w-sm -translate-x-1/2 -translate-y-8 items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white opacity-0 shadow-xl transition-all duration-300";
         document.body.appendChild(element);
     }
-    element.innerHTML = `${icon(iconName, 17)}<span>${message}</span>`;
-    element.classList.remove("translate-y-4", "opacity-0");
+    element.innerHTML = icon(iconName, 17);
+    const label = document.createElement("span");
+    label.textContent = message;
+    element.append(label);
+    element.classList.remove("toast-success", "toast-error");
+    element.classList.add(["alert-circle", "x-circle"].includes(iconName) ? "toast-error" : "toast-success");
+    element.classList.remove("-translate-y-8", "opacity-0");
     element.classList.add("translate-y-0", "opacity-100");
     clearTimeout(element.timer);
     element.timer = setTimeout(() => {
         element.classList.remove("translate-y-0", "opacity-100");
-        element.classList.add("translate-y-4", "opacity-0");
-    }, 2600);
+        element.classList.add("-translate-y-8", "opacity-0");
+    }, duration);
     if (window.lucide) lucide.createIcons();
+}
+
+const AUTH_FLASH_KEY = "akuAnakNelayan.authFlash";
+
+function setAuthFlash(message, type = "success") {
+    try {
+        sessionStorage.setItem(AUTH_FLASH_KEY, JSON.stringify({ message, type }));
+    } catch (_) {
+        // Private browsing may block sessionStorage; the inline form message still shows.
+    }
+}
+
+function showAuthFlash() {
+    try {
+        const raw = sessionStorage.getItem(AUTH_FLASH_KEY);
+        if (!raw) return;
+        sessionStorage.removeItem(AUTH_FLASH_KEY);
+        const flash = JSON.parse(raw);
+        if (flash?.message) {
+            toast(flash.message, flash.type === "error" ? "alert-circle" : "check-circle", 4500);
+        }
+    } catch (_) {
+        // Ignore malformed or unavailable flash messages.
+    }
+}
+
+function roleLabel(role) {
+    return ({ buyer: "Pembeli", seller: "Penjual", admin: "Admin" })[role] || "Pengguna";
+}
+
+function userAvatar(user, size = 32) {
+    const name = String(user?.name || "Pengguna").trim();
+    const image = String(user?.profileImage || "");
+    const safeImage = /^(https?:\/\/|\/|data:image\/)/i.test(image) ? image : "";
+    const dimensions = `width:${size}px;height:${size}px`;
+    if (safeImage) {
+        return `<img class="shrink-0 rounded-full border border-slate-200 object-cover" style="${dimensions}" src="${escapeHTML(safeImage)}" alt="${escapeHTML(name)}">`;
+    }
+    const initial = escapeHTML((name.charAt(0) || "?").toUpperCase());
+    return `<span class="grid shrink-0 place-items-center rounded-full bg-teal-700 text-xs font-extrabold text-white" style="${dimensions}" aria-hidden="true">${initial}</span>`;
+}
+
+function userProfileChip(user, href, title = "") {
+    const label = roleLabel(user?.role);
+    const tooltip = escapeHTML(title || `${user?.name || "Pengguna"} — ${label}`);
+    return `<a class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-slate-50 transition hover:border-teal-600 hover:ring-2 hover:ring-teal-100" href="${href}" title="${tooltip}" aria-label="Profil ${tooltip}">
+        ${userAvatar(user, 34)}
+    </a>`;
 }
 
 function renderNavbar(active = "") {
@@ -323,7 +376,7 @@ function renderNavbar(active = "") {
         <a class="relative text-sm font-semibold transition hover:text-teal-700 ${active === key ? activeClasses : "text-slate-600"}" href="${href}">${label}</a>
     `).join("");
     const actions = current
-        ? `<a class="hidden h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-600 hover:text-teal-700 sm:grid" href="${isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html"}" title="${isAdmin ? "Dasbor admin" : isSeller ? "Profil toko" : "Profil"}">${icon("user-round", 18)}</a>`
+        ? userProfileChip(current, isAdmin ? "../admin/admin-dashboard.html" : isSeller ? "../seller/seller-profile.html" : "../pembeli/profile.html")
         : `<a class="hidden rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800 sm:inline-flex" href="../pembeli/login.html">Masuk</a>`;
 
     document.body.insertAdjacentHTML("afterbegin", `
@@ -361,6 +414,11 @@ function renderNavbar(active = "") {
 
 function renderSellerNavbar(active = "") {
     const seller = Auth.currentSeller();
+    const sellerUser = Auth.current() || {
+        name: seller?.ownerName || "Penjual",
+        role: "seller",
+        profileImage: seller?.image || ""
+    };
     const navItems = [
         ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html"],
         ["seller-products", "Produk Saya", "../seller/seller-products.html"],
@@ -381,7 +439,7 @@ function renderSellerNavbar(active = "") {
                 </a>
                 <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
                 <div class="ml-auto flex items-center gap-2 md:order-3">
-                    <span class="hidden max-w-40 truncate text-right text-xs font-semibold text-slate-600 lg:block">${seller?.shopName || ""}</span>
+                    ${userProfileChip(sellerUser, "../seller/seller-profile.html", `${sellerUser.name}${seller?.shopName ? ` — ${seller.shopName}` : ""}`)}
                     <a class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../seller/seller-notifications.html" title="Notifikasi laporan">
                         ${icon("bell", 18)}<span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] grid place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
                     </a>
@@ -444,7 +502,7 @@ function renderAdminNavbar(active = "") {
                     <span class="truncate font-heading text-sm font-extrabold leading-tight sm:text-base">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
                 </a>
                 <div class="ml-auto flex shrink-0 items-center gap-2">
-                    <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 md:block">${escapeHTML(admin?.name || "Administrator")}</span>
+                    ${userProfileChip(admin, "../admin/admin-settings.html")}
                     <a class="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 sm:block" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="adminLogout">Keluar</button>
                 </div>

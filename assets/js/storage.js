@@ -111,6 +111,7 @@ async function startPage(entry) {
         }
         status.remove();
         if (main) main.hidden = false;
+        if (typeof showAuthFlash === "function") showAuthFlash();
     } catch (error) {
         status.textContent = `Halaman tidak dapat dimuat. ${error.message} `;
         const retry = document.createElement("button");

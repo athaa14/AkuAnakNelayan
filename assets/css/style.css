@@ -33,3 +33,11 @@ main header.bg-amber-50,
 #adminMainSlot table {
     overflow-wrap: normal;
 }
+
+.toast.toast-success {
+    background-color: #047857;
+}
+
+.toast.toast-error {
+    background-color: #be123c;
+}
