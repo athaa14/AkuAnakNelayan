@@ -13,7 +13,7 @@ const Auth = {
 
     requireLogin() {
         if (!this.current()) {
-            location.href = "../login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         return true;
@@ -22,7 +22,7 @@ const Auth = {
     requireBuyer() {
         const current = this.current();
         if (!current) {
-            location.href = "../login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role !== "buyer") {
@@ -35,7 +35,7 @@ const Auth = {
     requireAdmin() {
         const current = this.current();
         if (!current) {
-            location.href = "../login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role !== "admin") {
@@ -48,7 +48,7 @@ const Auth = {
     requireSeller() {
         const current = this.current();
         if (!current) {
-            location.href = "../login.html";
+            location.href = "../pembeli/login.html";
             return false;
         }
         if (current.role !== "seller" || !this.currentSeller()) {
@@ -133,6 +133,6 @@ const Auth = {
             }
         }
         Store.state.currentUser = null;
-        location.href = "../index.php";
+        location.href = "../pembeli/index.html";
     }
 };

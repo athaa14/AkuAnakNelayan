@@ -4,15 +4,7 @@ Marketplace hasil laut Pangandaran berbasis HTML, Tailwind CSS, JavaScript murni
 
 ## Menjalankan
 
-Fitur memerlukan PHP 8+, ekstensi `pdo_mysql` dan `fileinfo`, serta MySQL 8+. Aplikasi terhubung langsung ke MySQL melalui PHP/PDO; phpMyAdmin digunakan untuk membuat dan mengelola database, bukan sebagai server database.
-
-Untuk menyiapkan database melalui phpMyAdmin:
-
-1. Pastikan server MySQL berjalan, lalu buka phpMyAdmin.
-2. Buat database bernama `aku_anak_nelayan` dengan collation `utf8mb4_unicode_ci`.
-3. Pilih database tersebut, buka tab **Import**, lalu impor file `database/schema.sql`.
-4. Sesuaikan `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, dan `DB_PASSWORD` di `.env` dengan kredensial MySQL yang dipakai PHP. Untuk hosting, gunakan host database dari penyedia hosting—bukan URL phpMyAdmin.
-5. Jalankan seeder dari root proyek untuk mengisi data awal. Seeder juga membuat tabel yang belum ada:
+Fitur memerlukan PHP 8+, ekstensi `pdo_mysql` dan `fileinfo`, serta MySQL 8+. Sesuaikan `.env` di root proyek dengan pengaturan MySQL lokal, menggunakan `.env.example` sebagai acuan. `.env` berisi rahasia dan tidak dimasukkan ke Git. Buat database dengan menjalankan `database/schema.sql` pada MySQL. Seeder juga membuat tabel yang belum ada dari skema tersebut sebelum memasukkan data:
 
 ```cmd
 php database/seed.php
@@ -27,11 +19,29 @@ cd /d "D:\SATU UNIVERSITY\Semester 3\Web Programming\AnakNelayanFIX"
 php -S 127.0.0.1:8000 router.php
 ```
 
-Buka `http://127.0.0.1:8000/`; aplikasi menampilkan landing page publik yang bisa diakses semua peran. Dari landing page pengunjung dapat masuk atau mendaftar, lalu memilih alur pembeli, penjual, atau admin. Admin memakai nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PASSWORD` pada environment server atau `.env`. Ganti password contoh sebelum digunakan dan jangan gunakan kredensial lokal pada jaringan publik. Environment variable server lebih diutamakan daripada `.env`.
+Buka `http://127.0.0.1:8000/`; aplikasi akan mengarahkan ke login. Admin memakai nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PASSWORD` pada environment server atau `.env`. Ganti password contoh sebelum digunakan dan jangan gunakan kredensial lokal pada jaringan publik. Environment variable server lebih diutamakan daripada `.env`.
 
 Login, registrasi, dan semua data aplikasi menggunakan API PHP dengan session cookie HttpOnly dan token CSRF untuk perubahan data. Jalankan server dari root proyek agar URL API dan session cookie tersedia di `/api/`.
 
 Halaman harus dibuka melalui server PHP; akses `file://` tidak didukung. Jika MySQL atau skema belum siap, aplikasi menampilkan pesan koneksi/skema dan tidak beralih ke data dummy browser.
+
+### Migrasi Pelaporan
+
+Jalankan `php database/seed.php` (atau terapkan `database/migrations/002_reports.sql` pada MySQL) untuk memastikan tabel `reports`, `seller_notifications`, dan kolom penangguhan pada `sellers` tersedia. Migrasi ini idempoten dan tidak menghapus data yang sudah ada.
+
+### Alur Pelaporan Produk & Toko
+
+1. **Pembeli**: pada `pembeli/product-detail.html`, klik **Laporkan Produk** atau **Laporkan Toko** pada kartu penjual. Pilih salah satu alasan yang tersedia (atau **Lainnya** dengan keterangan wajib), tambahkan keterangan opsional, lalu kirim. Riwayat laporan dapat dilihat di **Profil → Laporan Saya**. Satu akun tidak dapat mengirim laporan duplikat untuk target yang sama selama laporan sebelumnya masih aktif.
+2. **Admin**: buka menu **Moderasi Laporan** (`admin/admin-complaints.html`) untuk melihat seluruh laporan beserta target, pelapor, alasan, keterangan, dan waktu. Tentukan status (`Diproses`, `Selesai`, `Ditolak`) dan aksi tindak lanjut:
+   - **Peringatan**: mengirim notifikasi peringatan ke seller.
+   - **Sembunyikan Produk**: menonaktifkan publikasi produk yang dilaporkan sehingga hilang dari katalog pembeli.
+   - **Suspend Toko**: menangguhkan toko; seluruh produk toko disembunyikan dari katalog dan checkout ke toko tersebut ditolak, seller tetap dapat masuk untuk membaca notifikasi.
+   - **Aktifkan Kembali**: memulihkan produk/toko yang sebelumnya disembunyikan atau ditangguhkan.
+   - **Tolak Laporan**: menutup laporan tanpa tindakan terhadap seller.
+   Aksi berat (`Suspend Toko`, `Sembunyikan Produk`, `Aktifkan Kembali`) mewajibkan catatan admin.
+3. **Seller**: ikon lonceng pada navbar menampilkan jumlah notifikasi belum dibaca. Halaman `seller/seller-notifications.html` menampilkan laporan terhadap produk/toko sendiri beserta alasan, keputusan, dan catatan admin. Banner penangguhan juga tampil pada dashboard penjual bila toko di-suspend.
+
+Seluruh perubahan laporan, status toko, dan notifikasi disimpan di MySQL dan dilindungi session cookie HttpOnly serta token CSRF.
 
 ### Foto Produk
 
@@ -45,9 +55,9 @@ Admin dan penjual dapat mengunggah foto utama produk; penjual juga dapat mengung
 
 Seeder menyimpan password akun demo buyer dan seller sebagai hash password. Akun demo tersebut menggunakan password `1234`; password akun baru disimpan dalam bentuk hash dan diverifikasi server. Admin memakai nilai yang dikonfigurasi melalui environment.
 
-Akun baru dapat dibuat melalui `register.html` sebagai Buyer. Formulir **Daftar sebagai Nelayan** juga membuat akun seller dan toko dalam satu transaksi.
+Akun baru dapat dibuat melalui `pembeli/register.html` sebagai Buyer. Formulir **Daftar sebagai Penjual** juga membuat akun seller dan toko dalam satu transaksi.
 
-Login menggunakan satu halaman di `login.html` yang terpisah dari folder peran. Setelah berhasil masuk, semua pengguna diarahkan ke landing page `index.php`; dari sana pembeli melanjutkan ke marketplace, penjual ke dasbor penjual, dan admin ke dasbor admin. Role Admin tidak dibuat melalui formulir register publik. Halaman `pembeli/content.html` menampilkan Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, serta Kontak yang isinya dapat diubah dari area admin.
+Login menggunakan satu halaman dan mengarahkan Buyer ke marketplace, Seller ke dashboard penjual, serta Admin ke dashboard admin. Role Admin tidak dibuat melalui formulir register publik. Halaman `pembeli/content.html` menampilkan Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, serta Kontak yang isinya dapat diubah dari area admin.
 
 ### Akun Admin MySQL
 
@@ -64,6 +74,7 @@ Alamat email dan password admin adalah nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PA
 - Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan
 - Moderasi produk admin dengan pencarian dan operasi CRUD MySQL melalui PHP/PDO
+- Pelaporan produk dan toko oleh pembeli dengan pilihan alasan, tindak lanjut admin, serta notifikasi otomatis ke seller (termasuk peringatan, sembunyikan produk, dan penangguhan toko)
 - Laporan penjualan penjual dengan statistik periode, produk terlaris, tabel transaksi, dan ekspor CSV
 - Aksi stok cepat serta hapus produk yang belum pernah terjual pada portal penjual
 - Penyimpanan semua domain aplikasi pada MySQL melalui API PHP; seeder hanya memasukkan data demo yang belum ada dan tidak mereset data pengguna
@@ -71,6 +82,6 @@ Alamat email dan password admin adalah nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PA
 
 ## Struktur
 
-Halaman HTML dikelompokkan di folder `admin/`, `seller/`, dan `pembeli/` berdasarkan awalan nama file. Halaman umum berada di root: `index.php` (landing page), `login.html`, dan `register.html`. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
+Halaman HTML dikelompokkan di folder `admin/`, `seller/`, dan `pembeli/` berdasarkan awalan nama file. Tailwind CSS dimuat melalui CDN; `assets/css/style.css` menyimpan font dan gaya dasar. JavaScript tetap mengelola data dan bagian dinamis seperti kartu produk, keranjang, dan pesanan. Tailwind CDN memerlukan koneksi internet dan cocok untuk prototipe; gunakan proses build Tailwind untuk deployment produksi.
 
 Foto bawaan produk tersimpan di `assets/images/products/`; foto unggahan tersimpan di `uploads/products/`. Sumber dan lisensi foto bawaan dicatat di [CREDITS.md](assets/images/products/CREDITS.md).

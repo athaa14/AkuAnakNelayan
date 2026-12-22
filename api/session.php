@@ -14,7 +14,6 @@ function publicUser(array $row): array
         'profileImage' => $row['profile_image'],
         'role' => $row['role'],
         'isActive' => (bool)$row['is_active'],
-        'createdAt' => $row['created_at'] ?? null,
     ];
     if ($row['seller_id'] !== null) {
         $user['sellerId'] = (int)$row['seller_id'];
@@ -100,7 +99,6 @@ if ($method === 'POST') {
                 'id' => $id, 'name' => $name, 'email' => $email, 'phone' => $phone,
                 'address' => $address, 'profileImage' => $profileImage,
                 'role' => $seller ? 'seller' : 'buyer', 'isActive' => true,
-                'createdAt' => date('Y-m-d H:i:s'),
             ];
             if ($sellerId !== null) {
                 $user['sellerId'] = $sellerId;
