@@ -34,7 +34,7 @@ Pangandaran merupakan salah satu daerah yang memiliki potensi perikanan dan hasi
 
 Namun, proses penjualan hasil tangkapan masih banyak dilakukan secara langsung melalui pasar, pengepul, atau pelanggan yang sudah dikenal. Hal tersebut membuat jangkauan pemasaran nelayan menjadi terbatas.
 
-Oleh karena itu, dibuat sebuah website marketplace hasil laut yang dapat membantu nelayan memasarkan hasil tangkapannya secara online. Melalui website ini, pembeli dapat melihat produk yang tersedia, mengetahui jumlah stok, melihat informasi kesegaran dan waktu penangkapan, serta melakukan simulasi pembelian secara online.
+Oleh karena itu, dibuat sebuah website marketplace hasil laut yang dapat membantu nelayan memasarkan hasil tangkapannya secara online. Melalui website ini, pembeli dapat melihat produk yang tersedia, mengetahui jumlah stok, melihat informasi kesegaran dan waktu penangkapan, serta melakukan pembelian secara online.
 
 Website ini diharapkan dapat menjadi media penghubung antara nelayan dan konsumen, sekaligus memperluas jangkauan pemasaran hasil laut Pangandaran.
 
@@ -124,7 +124,7 @@ Kebutuhan penjual:
 - Mengelola produk dan stok milik tokonya.
 - Melihat detail dan memperbarui status pesanan sesuai alurnya.
 - Mengubah informasi profil toko.
-- Melihat data penjualan simulasi per periode.
+- Melihat data penjualan per periode.
 
 **C. Administrator**
 
@@ -132,7 +132,7 @@ Administrator merupakan pihak yang bertugas mengelola dan memantau sistem. Role 
 
 Administrator dapat: masuk melalui halaman login yang sama, melihat dasbor statistik marketplace, mengelola akun pengguna (mengubah role dan status aktif), serta mempromosikan pengguna menjadi penjual beserta profil tokonya. Pengelolaan data memakai MySQL yang sama seperti halaman pembeli dan penjual.
 
-Selain itu, administrator dapat memverifikasi toko, menyembunyikan/menghapus produk, memantau dan memproses transaksi lintas toko, memoderasi ulasan, menindaklanjuti laporan produk/toko dari pembeli serta memberi notifikasi dan sanksi kepada seller, melihat laporan penjualan serta mengekspornya ke CSV, mengelola kategori, mengubah konten hero dan halaman statis, serta mengatur biaya pengiriman simulasi dan kebijakan verifikasi penjual.
+Selain itu, administrator dapat memverifikasi toko, menyembunyikan/menghapus produk, memantau dan memproses transaksi lintas toko, memoderasi ulasan, menindaklanjuti laporan produk/toko dari pembeli serta memberi notifikasi dan sanksi kepada seller, melihat laporan penjualan serta mengekspornya ke CSV, mengelola kategori, mengubah konten hero dan halaman statis, serta mengatur biaya pengiriman dan kebijakan verifikasi penjual.
 
 ### **6. Struktur Halaman Website (Sitemap)**
 
@@ -407,7 +407,7 @@ Ketentuan:
 
 #### **7.5 Checkout**
 
-Halaman checkout digunakan untuk menyelesaikan simulasi pembelian.
+Halaman checkout digunakan untuk menyelesaikan pembelian.
 
 Informasi yang ditampilkan:
 
@@ -429,9 +429,9 @@ Informasi yang ditampilkan:
 
 **C. Metode Pembayaran**
 
-- Transfer Bank (simulasi).
-- E-Wallet (simulasi).
-- COD (simulasi).
+- Transfer Bank.
+- E-Wallet.
+- COD.
 
 **D. Tombol Konfirmasi Pesanan**
 
@@ -439,12 +439,12 @@ Ketika pembeli melakukan konfirmasi:
 
 1. Sistem memvalidasi data.
 2. Sistem mengelompokkan item keranjang berdasarkan toko dan membuat satu transaksi/ID pesanan per toko.
-3. Transfer Bank dan E-Wallet membuat transaksi berstatus Belum Dibayar, lalu mengarahkan pembeli ke halaman pembayaran simulasi.
+3. Transfer Bank dan E-Wallet membuat transaksi berstatus Belum Dibayar, lalu mengarahkan pembeli ke halaman pembayaran.
 4. Biaya pengiriman dihitung per transaksi/toko.
-5. Setelah pembeli mengonfirmasi pembayaran simulasi, pesanan menjadi Dikemas dan pembeli mendapat kode struk serta nominal pembayaran.
+5. Setelah pembeli mengonfirmasi pembayaran, pesanan menjadi Dikemas dan pembeli mendapat kode struk serta nominal pembayaran.
 6. COD langsung membuat pesanan berstatus Dikemas dan mengarahkan pembeli ke detail pesanan dengan kode struk serta nominal yang dibayar saat barang diterima.
 
-Catatan: Tidak ada pembayaran uang sungguhan atau integrasi payment gateway. COD baru dicatat lunas saat pesanan selesai diterima.
+COD baru dicatat lunas saat pesanan selesai diterima.
 
 #### **7.6 Halaman Daftar Pesanan**
 
@@ -497,7 +497,7 @@ Contoh:
 5. Pesanan dalam perjalanan.
 6. Pesanan selesai.
 
-Setiap perubahan status menampilkan waktu perubahan berdasarkan simulasi.
+Setiap perubahan status menampilkan waktu perubahan yang tercatat.
 
 Status tidak boleh berubah secara acak. Perubahan harus mengikuti urutan yang masuk akal.
 
@@ -572,7 +572,7 @@ Validasi:
 - Role buyer ditetapkan otomatis untuk registrasi biasa; role seller hanya diberikan melalui jalur pendaftaran penjual.
 - Semua field wajib diisi, format email dan nomor telepon divalidasi, password minimal 4 karakter, dan konfirmasi harus sama.
 - Jika mendaftar sebagai penjual, pengguna wajib mengisi nama, deskripsi, dan lokasi toko.
-- Data akun disimpan sebagai data simulasi tanpa password asli.
+- Data akun disimpan di MySQL dengan password dalam bentuk hash.
 
 #### **7.12 Portal Penjual**
 
@@ -620,9 +620,9 @@ Fitur:
 
 - Tabel transaksi dengan pencarian nomor pesanan dan filter status.
 - Informasi nomor pesanan, waktu, nama pembeli, item dan jumlah, nilai item penjual, serta status.
-- Halaman detail transaksi berisi ringkasan item penjual, alamat yang diperlukan untuk simulasi pengiriman, metode pembayaran, catatan pembeli jika tersedia, serta riwayat status.
+- Halaman detail transaksi berisi ringkasan item penjual, alamat pengiriman, metode pembayaran, catatan pembeli jika tersedia, serta riwayat status.
 - Pesanan belum dibayar bersifat baca-saja bagi penjual.
-- Setelah pembayaran dikonfirmasi, penjual dapat memproses pesanan dan memperbarui status sesuai alur: Dikemas → Dikirim → Dalam Perjalanan → Selesai. Status selesai pada demonstrasi dapat diperbarui oleh pembeli atau data simulasi; penjual tidak boleh melompati tahapan.
+- Setelah pembayaran dikonfirmasi, penjual dapat memproses pesanan dan memperbarui status sesuai alur: Dikemas → Dikirim → Dalam Perjalanan → Selesai. Status selesai dapat diperbarui oleh pembeli; penjual tidak boleh melompati tahapan.
 - Transaksi yang dibatalkan tidak dapat diproses kembali.
 
 ##### **7.12.4 Profil Penjual**
@@ -682,7 +682,7 @@ Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual
 
 - Administrator melihat seluruh pesanan dengan pencarian nomor/pembeli, filter toko, dan filter status.
 - Detail transaksi menampilkan item snapshot, pembeli, toko, alamat, metode pembayaran, catatan, dan riwayat status.
-- Pembayaran checkout baru dikonfirmasi pembeli melalui halaman pembayaran simulasi; administrator dapat membatalkan pesanan sebelum status `Selesai`.
+- Pembayaran checkout baru dikonfirmasi pembeli melalui halaman pembayaran; administrator dapat membatalkan pesanan sebelum status `Selesai`.
 - Pembatalan mencatat riwayat dan mengembalikan stok sekali saja menggunakan penanda `stockRestored`; status tidak boleh melompati alur.
 
 ##### **7.13.6 Laporan, Kategori, dan Konten**
@@ -693,7 +693,7 @@ Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual
 
 ##### **7.13.7 Pengaturan**
 
-- Biaya pengiriman per toko untuk checkout simulasi dapat diubah dan langsung dipakai transaksi baru.
+- Biaya pengiriman per toko untuk checkout dapat diubah dan langsung dipakai transaksi baru.
 - Pengaturan kebijakan verifikasi penjual dapat diaktifkan/dinonaktifkan.
 - Reset data tidak tersedia untuk melindungi data MySQL; administrator dapat mengubah biaya pengiriman dan kebijakan verifikasi langsung dari halaman pengaturan.
 
@@ -884,10 +884,10 @@ Fitur JavaScript yang wajib dibuat:
 17. Membuat transaksi checkout.
 18. Membuat nomor pesanan otomatis.
 19. Menampilkan riwayat pesanan.
-20. Mengubah status pesanan secara simulasi.
+20. Mengubah status pesanan.
 21. Menampilkan tracking pesanan.
 22. Mengelola data profil pengguna.
-23. Melakukan simulasi login dan register.
+23. Melakukan login dan register.
 24. Memberikan notifikasi ketika pengguna melakukan tindakan.
 25. Memuat dan menyimpan data melalui API MySQL dengan token CSRF.
 26. Memeriksa peran dan mengarahkan pengguna ke area yang sesuai.
@@ -905,7 +905,7 @@ Fitur JavaScript yang wajib dibuat:
 38. Mengonfirmasi pembayaran, membatalkan pesanan, dan mengembalikan stok secara idempoten dari area admin.
 39. Menghitung laporan penjualan per toko dan mengekspornya ke CSV.
 40. Mengelola kategori yang dipakai filter katalog dan form produk penjual.
-41. Mengelola konten hero, halaman statis, dan pengaturan simulasi transaksi.
+41. Mengelola konten hero, halaman statis, dan pengaturan transaksi.
 42. Membuka modal pelaporan produk/toko, memvalidasi opsi alasan, dan mengirim laporan ke API PHP.
 43. Menampilkan riwayat laporan pembeli, notifikasi seller, dan badge jumlah notifikasi/pengaduan baru.
 44. Memproses tindak lanjut laporan oleh admin serta menerapkan efek perubahan status produk/toko.
@@ -1109,7 +1109,7 @@ Untuk menghindari kesalahan proses, website harus memiliki aturan berikut:
 
 **F. Login**
 
-- Pengguna harus memiliki akun simulasi.
+- Pengguna harus memiliki akun.
 - Pengguna yang belum login diarahkan ke halaman login ketika mengakses fitur yang membutuhkan akun.
 - Logout menghapus sesi pengguna aktif.
 
@@ -1189,14 +1189,14 @@ Pengembangan dilakukan secara bertahap agar pengerjaan lebih terarah.
 - Membuat wishlist.
 - Membuat checkout.
 - Membuat profil.
-- Membuat login dan register simulasi.
+- Membuat login dan register.
 
 **Tahap 5 – Fitur Pesanan**
 
 - Membuat daftar pesanan.
 - Membuat detail pesanan.
 - Membuat tracking pesanan.
-- Membuat simulasi perubahan status pesanan.
+- Membuat perubahan status pesanan.
 
 **Tahap 6 – Portal Penjual**
 
@@ -1267,13 +1267,13 @@ Website dianggap selesai apabila memenuhi kriteria berikut:
 | 10  | Penjual       | Menampilkan informasi toko            |
 | 11  | Ulasan        | Menampilkan rating dan komentar       |
 | 12  | Keranjang     | Dapat menambah dan menghapus produk   |
-| 13  | Checkout      | Dapat membuat pesanan simulasi        |
+| 13  | Checkout      | Dapat membuat pesanan                 |
 | 14  | Pesanan       | Menampilkan riwayat transaksi         |
 | 15  | Tracking      | Menampilkan status pesanan            |
 | 16  | Wishlist      | Dapat menyimpan produk favorit        |
 | 17  | Profil        | Dapat menampilkan dan mengubah profil |
-| 18  | Login         | Dapat menjalankan simulasi login      |
-| 19  | Register      | Dapat menjalankan simulasi register   |
+| 18  | Login         | Dapat menjalankan login               |
+| 19  | Register      | Dapat menjalankan register            |
 | 20  | Responsive    | Berjalan di desktop dan mobile        |
 | 21  | Role Penjual  | Register/login penjual menuju portal penjual; pembeli tidak dapat mengaksesnya |
 | 22  | Dashboard Penjual | Statistik, grafik, transaksi terbaru, dan ringkasan stok konsisten dengan data |
@@ -1309,14 +1309,12 @@ Versi pertama website memiliki batasan sebagai berikut:
 
 1. Frontend menggunakan HTML, Tailwind CSS via CDN, dan Vanilla JavaScript.
 2. Backend memakai PHP 8 native (tanpa framework) dengan MySQL 8.
-3. Pembayaran transfer bank/e-wallet disimulasikan dengan kode struk; COD menampilkan tagihan.
-4. Tidak menggunakan payment gateway.
-5. Tracking pengiriman hanya simulasi status.
-6. Tidak terhubung dengan jasa ekspedisi.
-7. Dokumentasi hasil tangkapan merupakan foto pendukung dari penjual dan belum diverifikasi secara otomatis.
-8. Login dan register memakai sesi server; akun admin dikonfigurasi melalui environment, bukan register publik.
-9. Upload gambar disimpan pada folder lokal `uploads/products/`; belum memakai layanan penyimpanan objek.
-10. Notifikasi laporan hanya tampil di dalam aplikasi, belum dikirim melalui email atau push notification.
+3. Pembayaran transfer bank/e-wallet menghasilkan kode struk; COD menampilkan tagihan.
+4. Tracking pengiriman menampilkan riwayat status pesanan.
+5. Dokumentasi hasil tangkapan merupakan foto pendukung dari penjual dan belum diverifikasi secara otomatis.
+6. Login dan register memakai sesi server; akun admin dikonfigurasi melalui environment, bukan register publik.
+7. Upload gambar disimpan pada folder lokal `uploads/products/`; belum memakai layanan penyimpanan objek.
+8. Notifikasi laporan hanya tampil di dalam aplikasi, belum dikirim melalui email atau push notification.
 
 ### **18. Pengembangan Berikutnya**
 
@@ -1357,7 +1355,7 @@ Ketentuan pengerjaan:
 8. Jangan hanya membuat tampilan statis.
 9. Pastikan informasi stok, kesegaran, tanggal penangkapan, dan dokumentasi hasil tangkapan ditampilkan.
 10. Buat proses keranjang, checkout, dan pesanan saling terhubung.
-11. Pastikan stok diperbarui setelah transaksi simulasi berhasil.
+11. Pastikan stok diperbarui setelah transaksi berhasil.
 12. Gunakan desain Modern Coastal Marketplace.
 13. Gunakan warna dan typography sesuai identitas desain.
 14. Gunakan Lucide Icons.

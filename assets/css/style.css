@@ -61,3 +61,94 @@ main header.bg-amber-50,
 #adminMainSlot table {
     overflow-wrap: normal;
 }
+
+/* Toast notifications stack at top-center so consecutive messages do not overwrite. */
+.toast-stack {
+    position: fixed;
+    top: 1rem;
+    left: 50%;
+    z-index: 100;
+    display: grid;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.toast.toast-success {
+    background-color: #047857;
+}
+
+.toast.toast-error {
+    background-color: #be123c;
+}
+
+.toast.toast-info {
+    background-color: #0f766e;
+}
+
+/* Order tracking timeline: vertical line connects each stage marker. */
+.tracking-timeline {
+    display: grid;
+    gap: 0;
+}
+
+.tracking-step {
+    position: relative;
+    display: flex;
+    gap: 1rem;
+    padding-bottom: 1.5rem;
+}
+
+.tracking-step:last-child {
+    padding-bottom: 0;
+}
+
+.tracking-step::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 26px;
+    bottom: 2px;
+    width: 2px;
+    background-color: #cbd5e1;
+}
+
+.tracking-step.is-done::before {
+    background-color: #0f766e;
+}
+
+.tracking-step:last-child::before {
+    display: none;
+}
+
+.tracking-marker {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+    border: 2px solid #cbd5e1;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    color: #0f766e;
+}
+
+.tracking-step.is-done .tracking-marker {
+    border-color: #0f766e;
+    background-color: #0f766e;
+    color: #ffffff;
+}
+
+.tracking-step.is-current .tracking-marker {
+    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.18);
+}
+
+.tracking-step.is-cancelled .tracking-marker {
+    border-color: #e11d48;
+    background-color: #e11d48;
+    color: #ffffff;
+}

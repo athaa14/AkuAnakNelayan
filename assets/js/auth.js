@@ -1,3 +1,26 @@
+const NETWORK_ERROR = "Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.";
+
+async function postSession(payload) {
+    let response;
+    try {
+        response = await fetch("../api/session.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+    } catch (_) {
+        return { error: NETWORK_ERROR };
+    }
+    try {
+        const result = await response.json();
+        if (!response.ok) return { error: result.error || `Permintaan gagal (HTTP ${response.status}).` };
+        return { result };
+    } catch (_) {
+        return { error: `Respons server tidak valid (HTTP ${response.status}). Coba lagi.` };
+    }
+}
+
 const Auth = {
     current() {
         return Store.get("currentUser", null);
@@ -59,53 +82,21 @@ const Auth = {
     },
 
     async login(email, password) {
-        try {
-            const response = await fetch("../api/session.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password })
-            });
-            const result = await response.json();
-            if (!response.ok) return { error: result.error || "Email atau password tidak valid." };
-            this.acceptSession(result);
-            return { user: result.user };
-        } catch (_) {
-            return { error: "Server MySQL tidak dapat dihubungi. Periksa server PHP dan koneksi database." };
-        }
+        const outcome = await postSession({ email, password });
+        if (outcome.error) return outcome;
+        this.acceptSession(outcome.result);
+        return { user: outcome.result.user };
     },
 
     async register(form, requestedRole = "buyer") {
         const role = requestedRole === "seller" ? "seller" : "buyer";
         const email = String(form.email || "").trim();
         const phone = String(form.phone || "").trim();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Format email tidak valid." };
-        if (form.password !== form.confirm) return { error: "Konfirmasi password tidak sama." };
-        if (String(form.password || "").length < 4) return { error: "Password minimal 4 karakter." };
-        if (!String(form.name || "").trim() || !phone || !String(form.address || "").trim()) {
-            return { error: "Nama, nomor telepon, dan alamat wajib diisi." };
-        }
-        if (!/^[0-9+() -]{8,20}$/.test(phone)) return { error: "Format nomor telepon tidak valid." };
-        if (role === "seller" && (
-            !String(form.shopName || "").trim()
-            || String(form.description || "").trim().length < 10
-            || !String(form.location || "").trim()
-        )) return { error: "Nama toko, deskripsi minimal 10 karakter, dan lokasi toko wajib diisi." };
-
-        try {
-            const response = await fetch("../api/session.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...form, email, phone, role, action: "register" })
-            });
-            const result = await response.json();
-            if (!response.ok) return { error: result.error || "Akun tidak dapat dibuat." };
-            this.acceptSession(result);
-            return { user: result.user };
-        } catch (_) {
-            return { error: "Server MySQL tidak dapat dihubungi. Periksa server PHP dan koneksi database." };
-        }
+        // Field rules are enforced by the form and api/session.php to keep messages consistent.
+        const outcome = await postSession({ ...form, email, phone, role, action: "register" });
+        if (outcome.error) return outcome;
+        this.acceptSession(outcome.result);
+        return { user: outcome.result.user };
     },
 
     acceptSession(session) {
@@ -127,7 +118,7 @@ const Auth = {
                     throw new Error(result.error || "Sesi tidak dapat diakhiri.");
                 }
             } catch (error) {
-                if (typeof toast === "function") toast(error.message || "Tidak dapat mengakhiri sesi.", "alert-circle");
+                if (typeof toast === "function") toast(error.message || "Tidak dapat mengakhiri sesi.", "error");
                 return;
             }
         }

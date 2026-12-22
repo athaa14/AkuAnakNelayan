@@ -41,7 +41,8 @@ if (Auth.requireBuyer()) {
         document.querySelector("#checkoutLayout").classList.remove("hidden");
         document.querySelector("#checkoutItems").innerHTML = [...groups.entries()].map(([sellerId, items]) => {
             const seller = getSeller(sellerId);
-            return `<div class="rounded-xl bg-slate-50 p-3"><strong class="mb-2 block text-xs text-slate-800">${escapeHTML(seller.shopName)}</strong>${items.map(item => `
+            const shopName = seller?.shopName || "Toko";
+            return `<div class="rounded-xl bg-slate-50 p-3"><strong class="mb-2 block text-xs text-slate-800">${escapeHTML(shopName)}</strong>${items.map(item => `
                 <div class="flex justify-between gap-3 py-1 text-sm"><span class="text-slate-600">${escapeHTML(item.product.name)}<br>${formatRupiah(item.product.price)}/${escapeHTML(item.product.stockUnit)} × ${item.quantity} ${escapeHTML(item.product.stockUnit)}</span><strong class="shrink-0 text-slate-900">${formatRupiah(productSubtotal(item.product, item.quantity))}</strong></div>
             `).join("")}</div>`;
         }).join("");
@@ -56,30 +57,38 @@ if (Auth.requireBuyer()) {
             const paymentMethod = String(data.get("payment"));
             const button = event.currentTarget;
             button.disabled = true;
+            button.textContent = "Memproses…";
             try {
-                const response = await fetch("../api/orders.php", {
-                    method: "POST",
-                    credentials: "same-origin",
-                    headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
-                    body: JSON.stringify({
-                        buyNow,
-                        items: cart.map(item => ({ productId: item.productId, quantity: item.quantity })),
-                        recipientName: String(data.get("name")).trim(),
-                        recipientPhone: String(data.get("phone")).trim(),
-                        shippingAddress: String(data.get("address")).trim(),
-                        paymentMethod,
-                        note: String(data.get("note") || "").trim()
-                    })
-                });
-                const result = await response.json();
+                let response;
+                try {
+                    response = await fetch("../api/orders.php", {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
+                        body: JSON.stringify({
+                            buyNow,
+                            items: cart.map(item => ({ productId: item.productId, quantity: item.quantity })),
+                            recipientName: String(data.get("name")).trim(),
+                            recipientPhone: String(data.get("phone")).trim(),
+                            shippingAddress: String(data.get("address")).trim(),
+                            paymentMethod,
+                            note: String(data.get("note") || "").trim()
+                        })
+                    });
+                } catch (_) {
+                    throw new Error("Layanan tidak dapat dihubungi. Periksa koneksi dan coba lagi.");
+                }
+                const result = await parseJsonResponse(response);
                 if (!response.ok) throw new Error(result.error || "Pesanan tidak dapat dibuat.");
-                toast(paymentMethod === "COD" ? "Pesanan COD berhasil dibuat" : "Pesanan dibuat, lanjutkan pembayaran");
+                setFlash(paymentMethod === "COD" ? "Pesanan COD berhasil dibuat" : "Pesanan dibuat, lanjutkan pembayaran");
+                button.textContent = "Mengalihkan…";
                 location.href = paymentMethod === "COD"
                     ? `order-detail.html?id=${encodeURIComponent(result.orderIds[0])}`
                     : `payment.html?checkoutId=${encodeURIComponent(result.checkoutId)}`;
             } catch (error) {
-                toast(error.message || "Pesanan tidak dapat dibuat. Coba kembali.", "alert-circle");
+                toast(error.message || "Pesanan tidak dapat dibuat. Coba kembali.", "error");
                 button.disabled = false;
+                button.textContent = "Konfirmasi Pesanan";
             }
         });
     }

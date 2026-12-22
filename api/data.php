@@ -85,7 +85,7 @@ function snapshot(PDO $pdo): array
             );
         }
         $userRows = $pdo->query(
-            'SELECT u.id, u.name, u.email, u.phone, u.address, u.profile_image, u.role, u.is_active, s.id AS seller_id
+            'SELECT u.id, u.name, u.email, u.phone, u.address, u.profile_image, u.role, u.is_active, u.created_at, s.id AS seller_id
              FROM users u LEFT JOIN sellers s ON s.owner_user_id = u.id ORDER BY u.created_at'
         )->fetchAll();
         foreach ($userRows as $row) {
@@ -93,6 +93,7 @@ function snapshot(PDO $pdo): array
                 'id' => numericId($row['id']), 'name' => $row['name'], 'email' => $row['email'],
                 'phone' => $row['phone'], 'address' => $row['address'], 'profileImage' => $row['profile_image'],
                 'role' => $row['role'], 'isActive' => (bool)$row['is_active'],
+                'createdAt' => isset($row['created_at']) ? str_replace(' ', 'T', (string)$row['created_at']) : null,
             ];
             if ($row['seller_id'] !== null) {
                 $data['sellerId'] = (int)$row['seller_id'];
@@ -467,17 +468,39 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
             $id = (string)($item['id'] ?? '');
             if ($role === 'admin' && $id === 'admin') continue;
             if ($role !== 'admin' && $id !== (string)$user['id']) continue;
+            $name = trim((string)($item['name'] ?? ''));
             $email = strtolower(trim((string)($item['email'] ?? (($id === (string)$user['id']) ? ($user['email'] ?? '') : ''))));
-            if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190)) {
+            $phone = trim((string)($item['phone'] ?? ''));
+            $address = trim((string)($item['address'] ?? (($id === (string)$user['id']) ? ($user['address'] ?? '') : '')));
+            if ($name === '' || strlen($name) > 120) {
+                $pdo->rollBack();
+                respond(['error' => 'Nama lengkap wajib diisi (maksimal 120 karakter).'], 422);
+            }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+                $pdo->rollBack();
                 respond(['error' => 'Format email tidak valid.'], 422);
             }
+            if (!preg_match('/^[0-9+() -]{8,20}$/', $phone)) {
+                $pdo->rollBack();
+                respond(['error' => 'Format nomor telepon tidak valid (8–20 karakter).'], 422);
+            }
+            if ($address === '' || strlen($address) > 500) {
+                $pdo->rollBack();
+                respond(['error' => 'Alamat wajib diisi (maksimal 500 karakter).'], 422);
+            }
             $adminEmail = strtolower((string)(getenv('APP_ADMIN_EMAIL') ?: ''));
-            if ($email !== '' && $adminEmail !== '' && hash_equals($adminEmail, $email)) {
+            if ($adminEmail !== '' && hash_equals($adminEmail, $email)) {
+                $pdo->rollBack();
                 respond(['error' => 'Email admin dicadangkan untuk autentikasi server.'], 409);
             }
+            $emailOwner = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id <> ? LIMIT 1');
+            $emailOwner->execute([$email, $id]);
+            if ($emailOwner->fetchColumn() !== false) {
+                $pdo->rollBack();
+                respond(['error' => 'Email sudah digunakan. Silakan masuk atau gunakan email lain.'], 409);
+            }
             $update->execute([
-                substr(trim((string)($item['name'] ?? '')), 0, 120), $email, substr(trim((string)($item['phone'] ?? '')), 0, 30),
-                substr(trim((string)($item['address'] ?? (($id === (string)$user['id']) ? ($user['address'] ?? '') : ''))), 0, 500),
+                $name, $email, $phone, $address,
                 substr((string)($item['profileImage'] ?? (($id === (string)$user['id']) ? ($user['profileImage'] ?? '') : '')), 0, 500),
                 $role === 'admin' && array_key_exists('isActive', $item) && empty($item['isActive']) ? 0 : 1, $id,
             ]);
@@ -486,10 +509,10 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
             }
             if ($id === (string)($user['id'] ?? '')) {
                 $_SESSION['user'] = array_merge($user, [
-                    'name' => (string)($item['name'] ?? $user['name']),
-                    'email' => $email ?: $user['email'],
-                    'phone' => (string)($item['phone'] ?? $user['phone']),
-                    'address' => (string)($item['address'] ?? $user['address']),
+                    'name' => $name,
+                    'email' => $email,
+                    'phone' => $phone,
+                    'address' => $address,
                     'profileImage' => (string)($item['profileImage'] ?? $user['profileImage']),
                 ]);
             }
@@ -564,12 +587,18 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
             if (!is_array($item)) continue;
             $id = filter_var($item['id'] ?? null, FILTER_VALIDATE_INT);
             $rating = filter_var($item['rating'] ?? null, FILTER_VALIDATE_INT);
-            if (!$id || !$rating || $rating < 1 || $rating > 5) continue;
+            $comment = trim((string)($item['comment'] ?? ''));
+            $productId = filter_var($item['productId'] ?? null, FILTER_VALIDATE_INT);
+            if (!$id || !$rating || $rating < 1 || $rating > 5 || $comment === '' || strlen($comment) > 1000 || !$productId) {
+                $pdo->rollBack();
+                respond(['error' => 'Isi ulasan tidak valid. Rating 1–5 dan komentar wajib diisi (maksimal 1000 karakter).'], 422);
+            }
             if ($role === 'buyer') {
                 $owner = $pdo->prepare('SELECT user_id FROM reviews WHERE id=?');
                 $owner->execute([$id]);
                 $reviewOwner = $owner->fetchColumn();
                 if ($reviewOwner !== false && (string)$reviewOwner !== (string)$user['id']) {
+                    $pdo->rollBack();
                     respond(['error' => 'Ulasan ini tidak dapat diubah oleh akun Anda.'], 403);
                 }
                 if ($reviewOwner === false) {
@@ -577,14 +606,23 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
                         "SELECT 1 FROM orders o JOIN order_items i ON i.order_id=o.id
                          WHERE o.user_id=? AND o.status='Selesai' AND i.product_id=? LIMIT 1"
                     );
-                    $purchase->execute([(string)$user['id'], (int)($item['productId'] ?? 0)]);
-                    if (!$purchase->fetchColumn()) continue;
+                    $purchase->execute([(string)$user['id'], $productId]);
+                    if (!$purchase->fetchColumn()) {
+                        $pdo->rollBack();
+                        respond(['error' => 'Ulasan hanya dapat dikirim untuk produk dari pesanan yang telah selesai.'], 422);
+                    }
+                    $existing = $pdo->prepare('SELECT 1 FROM reviews WHERE user_id=? AND product_id=? LIMIT 1');
+                    $existing->execute([(string)$user['id'], $productId]);
+                    if ($existing->fetchColumn()) {
+                        $pdo->rollBack();
+                        respond(['error' => 'Anda sudah mengirim ulasan untuk produk ini.'], 422);
+                    }
                 }
             }
             $insert->execute([
-                $id, (int)($item['productId'] ?? 0), $role === 'buyer' ? (string)$user['id'] : null,
+                $id, $productId, $role === 'buyer' ? (string)$user['id'] : null,
                 $role === 'buyer' ? $user['name'] : substr((string)($item['userName'] ?? ''), 0, 120),
-                $rating, substr((string)($item['comment'] ?? ''), 0, 1000),
+                $rating, $comment,
                 (string)($item['date'] ?? date('Y-m-d')), $item['image'] ?? null,
             ]);
         }
@@ -653,7 +691,7 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
                         foreach ($itemQuery->fetchAll() as $orderItem) $increment->execute([$orderItem['quantity'], $orderItem['product_id']]);
                     }
                 }
-                $historyInsert->execute([$id, $newStatus, date('Y-m-d H:i:s')]);
+                $historyInsert->execute([$id, $newStatus, CURRENT_TIMESTAMP]);
             }
         }
         $pdo->commit();
