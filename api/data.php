@@ -33,7 +33,10 @@ function snapshot(PDO $pdo): array
         $statement->execute([(int)($user['sellerId'] ?? 0)]);
         $productRows = $statement->fetchAll();
     } else {
-        $productRows = $pdo->query('SELECT * FROM products WHERE is_published = 1 ORDER BY id')->fetchAll();
+        $productRows = $pdo->query(
+            'SELECT p.* FROM products p JOIN sellers s ON s.id = p.seller_id
+             WHERE p.is_published = 1 AND s.is_suspended = 0 ORDER BY p.id'
+        )->fetchAll();
     }
     foreach ($productRows as $row) {
         $products[] = [
@@ -54,6 +57,9 @@ function snapshot(PDO $pdo): array
             'shopName' => $row['shop_name'], 'ownerName' => $row['owner_name'], 'location' => $row['location'],
             'phone' => $row['phone'], 'rating' => (float)$row['rating'], 'totalProducts' => (int)$row['total_products'],
             'isVerified' => (bool)$row['is_verified'], 'description' => $row['description'], 'image' => $row['image'],
+            'isSuspended' => (bool)($row['is_suspended'] ?? false),
+            'suspensionReason' => (string)($row['suspension_reason'] ?? ''),
+            'suspendedAt' => $row['suspended_at'] ?? null,
             'joinedAt' => $row['joined_at'],
         ];
     }
@@ -162,6 +168,57 @@ function snapshot(PDO $pdo): array
         $wishlist = array_map(static fn(array $row): int => (int)$row['product_id'], $statement->fetchAll());
     }
 
+    $reports = [];
+    $sellerNotifications = [];
+    $reportFields = static fn(array $row, bool $includeReporter): array => [
+        'id' => (int)$row['id'], 'targetType' => $row['target_type'], 'targetId' => (int)$row['target_id'],
+        'targetName' => $row['target_name'], 'reasonCode' => $row['reason_code'], 'reasonLabel' => $row['reason_label'],
+        'detail' => $row['detail'], 'status' => $row['status'], 'adminAction' => $row['admin_action'],
+        'adminNote' => $row['admin_note'], 'createdAt' => str_replace(' ', 'T', (string)$row['created_at']),
+        'updatedAt' => str_replace(' ', 'T', (string)$row['updated_at']),
+    ] + ($includeReporter ? [
+        'reporterUserId' => $row['reporter_user_id'] === null ? null : numericId($row['reporter_user_id']),
+        'reporterName' => $row['reporter_name'],
+        'reviewedBy' => $row['reviewed_by'],
+    ] : []);
+
+    if ($role === 'admin') {
+        $reportRows = $pdo->query(
+            "SELECT * FROM reports
+             ORDER BY FIELD(status, 'Baru', 'Diproses', 'Selesai', 'Ditolak'), created_at DESC, id DESC"
+        )->fetchAll();
+        foreach ($reportRows as $row) {
+            $reports[] = $reportFields($row, true);
+        }
+    } elseif ($role === 'buyer' && $user) {
+        $reportQuery = $pdo->prepare('SELECT * FROM reports WHERE reporter_user_id = ? ORDER BY created_at DESC, id DESC');
+        $reportQuery->execute([(string)$user['id']]);
+        foreach ($reportQuery->fetchAll() as $row) {
+            $reports[] = $reportFields($row, true);
+        }
+    } elseif ($role === 'seller') {
+        $sellerId = (int)($user['sellerId'] ?? 0);
+        $reportQuery = $pdo->prepare(
+            "SELECT * FROM reports
+             WHERE (target_type = 'seller' AND target_id = ?)
+                OR (target_type = 'product' AND target_id IN (SELECT id FROM products WHERE seller_id = ?))
+             ORDER BY created_at DESC, id DESC"
+        );
+        $reportQuery->execute([$sellerId, $sellerId]);
+        foreach ($reportQuery->fetchAll() as $row) {
+            $reports[] = $reportFields($row, false);
+        }
+        $notificationQuery = $pdo->prepare('SELECT * FROM seller_notifications WHERE seller_id = ? ORDER BY created_at DESC, id DESC');
+        $notificationQuery->execute([$sellerId]);
+        foreach ($notificationQuery->fetchAll() as $row) {
+            $sellerNotifications[] = [
+                'id' => (int)$row['id'], 'reportId' => (int)$row['report_id'], 'type' => $row['type'],
+                'title' => $row['title'], 'message' => $row['message'], 'isRead' => (bool)$row['is_read'],
+                'createdAt' => str_replace(' ', 'T', (string)$row['created_at']),
+            ];
+        }
+    }
+
     $settingsQuery = $pdo->prepare('SELECT setting_value FROM site_settings WHERE setting_key=?');
     $settingsQuery->execute(['siteSettings']);
     $settings = $settingsQuery->fetchColumn();
@@ -172,6 +229,7 @@ function snapshot(PDO $pdo): array
         'categories' => array_column($pdo->query('SELECT name FROM categories ORDER BY name')->fetchAll(), 'name'),
         'products' => $products, 'sellers' => $sellers, 'users' => $users, 'reviews' => $reviews,
         'orders' => $orders, 'cart' => $cart, 'wishlist' => $wishlist,
+        'reports' => $reports, 'sellerNotifications' => $sellerNotifications,
         'siteSettings' => jsonValue($settings) ?: [], 'siteContent' => jsonValue($content) ?: [],
         'currentUser' => $user,
         'csrfToken' => $user ? ($_SESSION['csrf_token'] ?? null) : null,
@@ -251,6 +309,18 @@ function saveProduct(PDO $pdo, array $product, array $user): void
     }
 }
 
+function assertSellerActive(PDO $pdo, array $user): void
+{
+    if (($user['role'] ?? '') !== 'seller') {
+        return;
+    }
+    $statement = $pdo->prepare('SELECT is_suspended FROM sellers WHERE id = ?');
+    $statement->execute([(int)($user['sellerId'] ?? 0)]);
+    if ((bool)$statement->fetchColumn()) {
+        respond(['error' => 'Toko sedang ditangguhkan. Perubahan data tidak diizinkan.'], 403);
+    }
+}
+
 function persist(PDO $pdo, string $key, mixed $value, array $user): void
 {
     $role = $user['role'] ?? '';
@@ -258,6 +328,7 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
         return;
     }
     if ($key === 'products') {
+        assertSellerActive($pdo, $user);
         if (!is_array($value) || !in_array($role, ['admin', 'seller'], true)) respond(['error' => 'Akses perubahan produk ditolak.'], 403);
         $pdo->beginTransaction();
         try {
@@ -403,6 +474,7 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
     }
     if ($key === 'sellers') {
         if (!is_array($value) || !in_array($role, ['admin', 'seller'], true)) respond(['error' => 'Akses toko ditolak.'], 403);
+        assertSellerActive($pdo, $user);
         $pdo->beginTransaction();
         $insert = $pdo->prepare(
             'INSERT INTO sellers (id,owner_user_id,shop_name,owner_name,location,phone,rating,total_products,is_verified,description,image,joined_at)

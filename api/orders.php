@@ -99,6 +99,15 @@ try {
         ];
     }
 
+    $sellerStateQuery = $pdo->prepare('SELECT is_suspended, shop_name FROM sellers WHERE id = ?');
+    foreach (array_keys($groups) as $groupId) {
+        $sellerStateQuery->execute([(int)$groupId]);
+        $sellerState = $sellerStateQuery->fetch();
+        if (!$sellerState || (bool)$sellerState['is_suspended']) {
+            throw new RuntimeException('Toko "' . ($sellerState['shop_name'] ?? ''). '" sedang ditangguhkan dan tidak dapat menerima pesanan baru.');
+        }
+    }
+
     $checkoutId = 'CHK-' . bin2hex(random_bytes(8));
     $checkoutTotal = 0;
     foreach ($groups as $group) {

@@ -105,5 +105,11 @@ if (!product) {
         const saved = wishlistIds().includes(product.id);
         wishlistButton.querySelector("span").textContent = saved ? "Hapus dari Favorit" : "Tambahkan ke Favorit";
     });
+    document.querySelector("#reportProductButton").addEventListener("click", () => {
+        renderReportModal("product", product.id, product.name);
+    });
+    document.querySelector("#reportSellerButton").addEventListener("click", () => {
+        renderReportModal("seller", seller.id, seller.shopName);
+    });
     if (window.lucide) lucide.createIcons();
 }

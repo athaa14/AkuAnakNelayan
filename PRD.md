@@ -21,12 +21,12 @@
 - HTML sebagai struktur halaman.
 - CSS untuk desain dan tampilan website.
 - JavaScript untuk logika dan interaksi.
-- LocalStorage untuk menyimpan data sementara di browser.
-- Lucide Icons untuk ikon.
+- PHP 8 dan MySQL 8 sebagai backend dan penyimpanan data persisten.
+- Tailwind CSS via CDN untuk tampilan, Lucide Icons untuk ikon.
 - Foto produk hasil laut sebagai konten visual.
 
 **Batasan Teknologi:**\
-Website dibuat menggunakan HTML, CSS, dan JavaScript murni (Vanilla JavaScript), tanpa Laravel, React, Vue, maupun backend. Seluruh data produk, transaksi, akun, dan pesanan menggunakan data dummy yang disimpan melalui LocalStorage.
+Frontend dibuat menggunakan HTML, Tailwind CSS, dan Vanilla JavaScript tanpa framework JavaScript; backend memakai PHP 8 native tanpa framework dengan MySQL. Seluruh data produk, transaksi, akun, pesanan, laporan, dan notifikasi tersimpan di MySQL melalui API PHP.
 
 ### **2. Latar Belakang**
 
@@ -130,9 +130,9 @@ Kebutuhan penjual:
 
 Administrator merupakan pihak yang bertugas mengelola dan memantau sistem. Role admin tersedia pada versi ini dengan area kerja terpisah yang memakai sistem desain dan sumber data yang sama dengan portal penjual.
 
-Pada versi frontend ini, administrator dapat: masuk melalui halaman login yang sama, melihat dasbor statistik marketplace, mengelola akun pengguna (mengubah role dan status aktif), serta mempromosikan pengguna menjadi penjual beserta profil tokonya. Pengelolaan data tetap menggunakan simulasi LocalStorage dengan key yang sama seperti halaman pembeli dan penjual.
+Administrator dapat: masuk melalui halaman login yang sama, melihat dasbor statistik marketplace, mengelola akun pengguna (mengubah role dan status aktif), serta mempromosikan pengguna menjadi penjual beserta profil tokonya. Pengelolaan data memakai MySQL yang sama seperti halaman pembeli dan penjual.
 
-Selain itu, administrator dapat memverifikasi toko, menyembunyikan/menghapus produk, memantau dan memproses transaksi lintas toko, memoderasi ulasan, melihat laporan penjualan serta mengekspornya ke CSV, mengelola kategori, mengubah konten hero dan halaman statis, serta mengatur biaya pengiriman simulasi, kebijakan verifikasi penjual, dan reset data dummy.
+Selain itu, administrator dapat memverifikasi toko, menyembunyikan/menghapus produk, memantau dan memproses transaksi lintas toko, memoderasi ulasan, menindaklanjuti laporan produk/toko dari pembeli serta memberi notifikasi dan sanksi kepada seller, melihat laporan penjualan serta mengekspornya ke CSV, mengelola kategori, mengubah konten hero dan halaman statis, serta mengatur biaya pengiriman simulasi dan kebijakan verifikasi penjual.
 
 ### **6. Struktur Halaman Website (Sitemap)**
 
@@ -172,6 +172,8 @@ Website memiliki halaman-halaman berikut:
 | 30  | Halaman Informasi | pembeli/content.html |
 | 31  | Pratinjau Produk Admin | admin/admin-product-preview.html |
 | 32  | Pembayaran      | pembeli/payment.html        |
+| 33  | Notifikasi Laporan Penjual | seller/seller-notifications.html |
+| 34  | Moderasi Laporan Pengguna | admin/admin-complaints.html |
 
 Login menggunakan satu halaman tanpa pilihan peran dan mengarahkan pengguna berdasarkan role akun: buyer ke beranda marketplace, seller ke dashboard penjual, dan admin ke dashboard admin. Register biasa otomatis membuat akun pembeli; tautan **Daftar sebagai Penjual** membuka formulir yang sama dengan tambahan informasi awal toko. Pendaftaran publik tidak dapat membuat akun admin. Halaman `content.html` menampilkan konten statis (Bantuan, Tentang Kami, Kebijakan Privasi, Syarat dan Ketentuan, Pengiriman, dan Kontak) yang dapat diubah dari area admin.
 
@@ -225,7 +227,7 @@ Komponen yang harus tersedia:
    - Lokasi penjual.
    - Status kesegaran.
 6. Produk Terlaris.
-   - Menampilkan produk dengan jumlah penjualan tertinggi berdasarkan data dummy.
+   - Menampilkan produk dengan jumlah penjualan tertinggi berdasarkan data transaksi di MySQL.
 7. Informasi Keunggulan.
    - Hasil tangkapan nelayan.
    - Informasi stok yang jelas.
@@ -367,6 +369,17 @@ Dokumentasi merupakan bukti pendukung yang diunggah oleh penjual dan belum tentu
 - Tombol Tambahkan ke Favorit.
 
 Jumlah pembelian tidak boleh melebihi stok yang tersedia.
+
+**H. Pelaporan Produk dan Toko**
+
+- Halaman detail produk menyediakan tombol **Laporkan Produk** dan **Laporkan Toko** (pada kartu informasi penjual) yang tersedia bagi pembeli yang sudah masuk.
+- Modal laporan menyediakan opsi alasan yang ditentukan dan divalidasi server:
+  - Produk: informasi menyesatkan, produk rusak/tidak segar, foto tidak sesuai, harga tidak wajar, produk terlarang, lainnya.
+  - Toko: indikasi penipuan, sikap kasar/pelecehan, identitas palsu, spam/promosi tidak sah, pelanggaran kebijakan, lainnya.
+- Opsi **Lainnya** mewajibkan keterangan; keterangan tambahan maksimal 1000 karakter.
+- Laporan menyimpan snapshot nama target, identitas pelapor, alasan, keterangan, status, dan waktu pembuatan.
+- Satu akun pembeli tidak dapat mengirim laporan duplikat untuk target yang sama selama laporan sebelumnya belum ditutup.
+- Pembeli dapat melihat riwayat laporan dan status tindak lanjutnya pada **Profil → Laporan Saya**.
 
 #### **7.4 Keranjang Belanja (Cart)**
 
@@ -538,9 +551,9 @@ Validasi:
 
 - Input tidak boleh kosong.
 - Format email harus benar jika menggunakan email.
-- Akun harus tersedia dalam data dummy.
+- Akun harus tersedia dan aktif di MySQL.
 
-Login hanya merupakan simulasi frontend. Jangan menyimpan password asli atau informasi sensitif di LocalStorage.
+Login diverifikasi oleh server PHP dengan password hash dan sesi HttpOnly. Jangan menyimpan password asli atau informasi sensitif di browser.
 
 #### **7.11 Halaman Register**
 
@@ -597,7 +610,7 @@ Kolom minimum:
 
 Penjual dapat menambah dan mengubah produk melalui form. Field mencakup nama, kategori, harga, stok, satuan, deskripsi, status kesegaran, tanggal/waktu/lokasi tangkapan, foto utama, dan dokumentasi pendukung. Harga dan stok harus berupa angka valid; harga lebih besar dari nol dan stok tidak negatif. Produk yang disembunyikan tidak muncul di katalog pembeli dan tidak dapat dibeli. Produk yang sudah direferensikan transaksi lama tidak dihapus permanen; penjual dapat menyembunyikannya.
 
-Stok yang disunting penjual langsung menjadi stok katalog pembeli pada browser yang sama. Detail produk menampilkan pratinjau sebagaimana dilihat pembeli serta informasi lengkap produk dan dokumentasinya.
+Stok yang disunting penjual langsung menjadi stok katalog pembeli karena tersimpan di MySQL. Detail produk menampilkan pratinjau sebagaimana dilihat pembeli serta informasi lengkap produk dan dokumentasinya.
 
 ##### **7.12.3 Transaksi Penjual**
 
@@ -614,9 +627,16 @@ Fitur:
 
 ##### **7.12.4 Profil Penjual**
 
-Halaman profil toko menampilkan dan mengizinkan perubahan pada nama toko, nama pemilik, deskripsi, lokasi, nomor kontak, dan foto profil toko. Email akun ditampilkan sebagai identitas akun dan tidak diubah dari form profil toko. Perubahan disimpan ke LocalStorage dan tercermin pada informasi penjual di halaman produk pembeli.
+Halaman profil toko menampilkan dan mengizinkan perubahan pada nama toko, nama pemilik, deskripsi, lokasi, nomor kontak, dan foto profil toko. Email akun ditampilkan sebagai identitas akun dan tidak diubah dari form profil toko. Perubahan disimpan ke MySQL dan tercermin pada informasi penjual di halaman produk pembeli.
 
-##### **7.12.5 Login dan Register Penjual**
+##### **7.12.5 Notifikasi Laporan dan Status Penangguhan Toko**
+
+- Navbar penjual menampilkan badge jumlah notifikasi belum dibaca yang mengarah ke `seller-notifications.html`.
+- Halaman notifikasi menampilkan daftar laporan terhadap produk/toko milik penjual: jenis target, nama target, alasan laporan, keterangan pelapor, waktu, status, aksi admin, dan catatan admin; seller dapat menandai notifikasi sebagai sudah dibaca.
+- Bila toko di-suspend, dashboard penjual menampilkan banner penangguhan beserta alasannya, seluruh produk toko disembunyikan dari katalog pembeli, checkout ke toko tersebut ditolak, dan perubahan produk oleh seller diblokir. Akun seller tetap dapat masuk untuk membaca notifikasi dan alasan penangguhan.
+- Bila produk disembunyikan akibat laporan, produk tersebut tidak tampil di katalog pembeli hingga admin mengaktifkannya kembali.
+
+#### **7.12.6 Login dan Register Penjual**
 
 - Login memakai satu halaman bersama tanpa pilihan role; role dideteksi otomatis dari akun.
 - Register penjual membuat akun berperan `seller` dan profil toko yang terhubung ke akun tersebut.
@@ -627,7 +647,7 @@ Halaman profil toko menampilkan dan mengizinkan perubahan pada nama toko, nama p
 
 #### **7.13 Area Admin**
 
-Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual. Akun admin mendapat navbar terpisah bertanda "Area Admin" dan hanya dapat diakses oleh role `admin` yang aktif.
+Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual. Akun admin mendapat **sidebar kiri** tetap dengan top bar bertanda "Area Admin" yang memuat nama Administrator, tautan **Lihat marketplace**, dan tombol **Keluar**; area ini hanya dapat diakses oleh role `admin` yang aktif.
 
 ##### **7.13.1 Dashboard Admin**
 
@@ -675,9 +695,18 @@ Area admin memakai sistem desain dan sumber data yang sama dengan portal penjual
 
 - Biaya pengiriman per toko untuk checkout simulasi dapat diubah dan langsung dipakai transaksi baru.
 - Pengaturan kebijakan verifikasi penjual dapat diaktifkan/dinonaktifkan.
-- Reset data dummy mengembalikan seluruh key LocalStorage ke data awal dan menghapus sesi aktif.
+- Reset data tidak tersedia untuk melindungi data MySQL; administrator dapat mengubah biaya pengiriman dan kebijakan verifikasi langsung dari halaman pengaturan.
 
-### **8. Struktur Data Dummy**
+##### **7.13.8 Moderasi Laporan Pengguna**
+
+- Sidebar admin memuat menu **Moderasi Laporan** (`admin-complaints.html`) dengan badge jumlah laporan berstatus `Baru`.
+- Tabel laporan menampilkan jenis target (produk/toko), nama target, pelapor, alasan, ringkasan keterangan, waktu, status, dan aksi.
+- Filter tersedia untuk jenis target, status (`Baru`, `Diproses`, `Selesai`, `Ditolak`), dan pencarian teks.
+- Panel detail menampilkan alasan lengkap, keterangan pelapor, riwayat status, serta form tindak lanjut: status, aksi (`Peringatan`, `Sembunyikan Produk`, `Suspend Toko`, `Aktifkan Kembali`, `Tolak Laporan`), dan catatan admin.
+- Catatan admin wajib diisi untuk aksi `Sembunyikan Produk`, `Suspend Toko`, dan `Aktifkan Kembali`.
+- Setiap tindak lanjut berjalan dalam satu transaksi MySQL: memperbarui laporan, menerapkan efek ke produk/toko bila perlu, dan menciptakan notifikasi seller yang memuat alasan laporan serta keputusan admin.
+
+### **8. Struktur Data MySQL**
 
 Seluruh data awal dibuat menggunakan JavaScript.
 
@@ -746,7 +775,7 @@ Setiap produk minimal memiliki:
 
 #### **8.3 Data Pengguna**
 
-Setiap pengguna memiliki field `role` dengan nilai `buyer`, `seller`, atau `admin`. Akun penjual harus memiliki relasi ke profil toko melalui `sellerId`. Akun admin tidak memerlukan `sellerId`. Field opsional `isActive` (nilai default `true`) dipakai administrator untuk menonaktifkan akses login. Jangan menyimpan password asli pada data dummy atau LocalStorage.
+Setiap pengguna memiliki field `role` dengan nilai `buyer`, `seller`, atau `admin`. Akun penjual harus memiliki relasi ke profil toko melalui `sellerId`. Akun admin tidak memerlukan `sellerId`. Field opsional `isActive` (nilai default `true`) dipakai administrator untuk menonaktifkan akses login. Jangan menyimpan password asli pada data seeder atau browser; gunakan hash password di MySQL.
 
 ```
 {
@@ -822,6 +851,14 @@ Data awal sebaiknya memuat beberapa pesanan untuk setiap toko demo dengan status
 
 Field opsional `isHidden` dipakai administrator untuk menyembunyikan ulasan tanpa menghapusnya dari riwayat data.
 
+#### **8.6 Tabel Pelaporan dan Notifikasi**
+
+`reports` menyimpan laporan pembeli: `id`, `target_type` (`product`/`seller`), `target_id`, `target_name` (snapshot), `reporter_user_id`, `reporter_name`, `reason_code`, `reason_label`, `detail`, `status` (`Baru`/`Diproses`/`Selesai`/`Ditolak`), `admin_action`, `admin_note`, `reviewed_by`, `created_at`, dan `updated_at`.
+
+`seller_notifications` menyimpan pemberitahuan tindak lanjut untuk seller: `id`, `seller_id`, `report_id`, `title`, `message`, `is_read`, dan `created_at`.
+
+Tabel `sellers` memiliki tambahan kolom `is_suspended`, `suspension_reason`, dan `suspended_at` untuk mencatat penangguhan toko oleh administrator.
+
 ### **9. Kebutuhan JavaScript**
 
 JavaScript digunakan untuk menjalankan seluruh fungsi website.
@@ -852,7 +889,7 @@ Fitur JavaScript yang wajib dibuat:
 22. Mengelola data profil pengguna.
 23. Melakukan simulasi login dan register.
 24. Memberikan notifikasi ketika pengguna melakukan tindakan.
-25. Menyimpan data menggunakan LocalStorage.
+25. Memuat dan menyimpan data melalui API MySQL dengan token CSRF.
 26. Memeriksa peran dan mengarahkan pengguna ke area yang sesuai.
 27. Membatasi produk, transaksi, statistik, dan perubahan profil ke penjual yang sedang masuk.
 28. Menambah, mengubah, dan menyembunyikan produk penjual; perubahan stok dan publikasi tercermin pada katalog pembeli.
@@ -869,13 +906,17 @@ Fitur JavaScript yang wajib dibuat:
 39. Menghitung laporan penjualan per toko dan mengekspornya ke CSV.
 40. Mengelola kategori yang dipakai filter katalog dan form produk penjual.
 41. Mengelola konten hero, halaman statis, dan pengaturan simulasi transaksi.
+42. Membuka modal pelaporan produk/toko, memvalidasi opsi alasan, dan mengirim laporan ke API PHP.
+43. Menampilkan riwayat laporan pembeli, notifikasi seller, dan badge jumlah notifikasi/pengaduan baru.
+44. Memproses tindak lanjut laporan oleh admin serta menerapkan efek perubahan status produk/toko.
 
 **Ketentuan JavaScript:**
 
 - Gunakan Vanilla JavaScript.
 - Gunakan function untuk memisahkan logika.
 - Gunakan array dan object untuk mengelola data.
-- Gunakan localStorage untuk menyimpan data simulasi.
+- Gunakan `Store` untuk membaca snapshot MySQL dari `api/data.php` dan mengirim perubahan dengan token CSRF.
+- Gunakan `fetch` ke `api/reports.php` untuk pembuatan dan tindak lanjut laporan yang memerlukan transaksi server.
 - Gunakan event listener untuk interaksi.
 - Hindari menuliskan seluruh logika dalam satu file besar.
 - Pisahkan JavaScript berdasarkan halaman atau fungsi.
@@ -887,61 +928,47 @@ Fitur JavaScript yang wajib dibuat:
 Struktur folder halaman proyek:
 
 ```
-marketplace-hasil-laut/
+aku-anak-nelayan/
 ├── admin/
-│   └── seluruh halaman dengan awalan admin-
+│   └── seluruh halaman dengan awalan admin- (termasuk admin-complaints.html)
 ├── seller/
-│   └── seluruh halaman dengan awalan seller-
+│   └── seluruh halaman dengan awalan seller- (termasuk seller-notifications.html)
 ├── pembeli/
-│   └── halaman tanpa awalan admin- atau seller-
+│   └── halaman marketplace tanpa awalan admin- atau seller-
+├── api/
+│   ├── bootstrap.php         # koneksi MySQL, session, CSRF, helper respons
+│   ├── data.php              # GET snapshot & PUT perubahan data
+│   ├── orders.php            # checkout & konfirmasi pembayaran
+│   ├── reports.php           # buat laporan, tindak lanjut admin, tandai dibaca
+│   ├── session.php           # login, register, logout
+│   └── upload-image.php      # unggah foto produk
+├── database/
+│   ├── schema.sql
+│   ├── seed.php
+│   ├── seed-data.json
+│   └── migrations/
+│       ├── 001_initial_schema.sql
+│       └── 002_reports.sql
 ├── assets/
-│   ├── css/
-│   │   ├── style.css
-│   │   ├── home.css
-│   │   ├── products.css
-│   │   ├── detail.css
-│   │   ├── cart.css
-│   │   └── responsive.css
-│   │
+│   ├── css/style.css
 │   ├── js/
-│   │   ├── data.js
-│   │   ├── storage.js
-│   │   ├── auth.js
-│   │   ├── products.js
-│   │   ├── cart.js
-│   │   ├── checkout.js
-│   │   ├── orders.js
-│   │   ├── wishlist.js
-│   │   ├── profile.js
-│   │   ├── seller-dashboard.js
-│   │   ├── seller-products.js
-│   │   ├── seller-product-detail.js
-│   │   ├── seller-product-form.js
-│   │   ├── seller-orders.js
-│   │   ├── seller-order-detail.js
-│   │   ├── seller-profile.js
-│   │   ├── admin-common.js
-│   │   ├── admin-dashboard.js
-│   │   ├── admin-users.js
-│   │   ├── admin-sellers.js
-│   │   ├── admin-products.js
-│   │   ├── admin-product-preview.js
-│   │   ├── admin-orders.js
-│   │   ├── admin-order-detail.js
-│   │   ├── admin-reviews.js
-│   │   ├── admin-reports.js
-│   │   ├── admin-categories.js
-│   │   ├── admin-content.js
-│   │   ├── admin-settings.js
-│   │   └── content.js
-│   │
-│   └── images/
-│       ├── banner/
-│       ├── products/
-│       ├── sellers/
-│       ├── proof/
-│       └── profile/
-│
+│   │   ├── data.js, storage.js, auth.js, shared.js, auth-page.js
+│   │   ├── home.js, products.js, detail.js, cart.js, checkout.js, payment.js
+│   │   ├── orders.js, order-detail.js, wishlist.js, profile.js, content.js
+│   │   ├── seller-common.js, seller-dashboard.js, seller-products.js,
+│   │   │   seller-product-detail.js, seller-product-form.js, seller-orders.js,
+│   │   │   seller-order-detail.js, seller-profile.js, seller-reports.js,
+│   │   │   seller-notifications.js
+│   │   └── admin-common.js, admin-dashboard.js, admin-users.js, admin-sellers.js,
+│   │       admin-products.js, admin-product-preview.js, admin-orders.js,
+│   │       admin-order-detail.js, admin-reviews.js, admin-reports.js,
+│   │       admin-complaints.js, admin-categories.js, admin-content.js, admin-settings.js
+│   └── images/products/
+├── uploads/products/
+├── index.php
+├── router.php
+├── .env.example
+├── PRD.md
 └── README.md
 ```
 
@@ -1008,48 +1035,40 @@ Hindari animasi yang berlebihan karena dapat mengganggu kenyamanan pengguna.
 - Dashboard berfokus pada keterbacaan data dan tindakan operasional. Hindari panel berlebihan, gradient dekoratif, efek glassmorphism, ornamen laut literal, emoji, serta ikon berulang hanya untuk mengisi ruang.
 - Gunakan Lucide Icons yang sudah dipakai proyek hanya jika ikon membantu mengenali aksi; ikon harus konsisten ukuran dan stroke-nya. Utamakan label teks yang jelas dan jangan memakai ikon dekoratif atau emoji sebagai pengganti navigasi.
 - Tabel berubah menjadi kartu/daftar yang mudah dipindai di layar kecil. Form, tabel, navigasi, dan grafik harus tetap dapat digunakan dengan keyboard dan memiliki label yang dapat dibaca.
-- Grafik penjualan sederhana, memiliki judul, rentang tanggal, label/sumbu yang terbaca, dan fallback teks/ringkasan angka. Jangan menambah dependensi chart untuk data dummy ini.
+- Grafik penjualan sederhana, memiliki judul, rentang tanggal, label/sumbu yang terbaca, dan fallback teks/ringkasan angka. Jangan menambah dependensi chart untuk data transaksi ini.
 - Gunakan foto hasil laut dan foto penjual yang relevan serta rasio yang konsisten; hindari gambar generik yang tidak berhubungan dengan konten.
 
-### **12. Penyimpanan Data (LocalStorage)**
+### **12. Penyimpanan Data (MySQL melalui API PHP)**
 
-LocalStorage digunakan sebagai pengganti database sementara.
+Seluruh data aplikasi disimpan di MySQL dan diakses melalui API PHP dengan session cookie HttpOnly serta token CSRF. Browser tidak memakai LocalStorage atau data dummy sebagai fallback.
 
-Data yang disimpan:
+Snapshot `GET api/data.php` menyediakan data sesuai role:
 
-| Key LocalStorage | Kegunaan                             |
-| ---------------- | ------------------------------------ |
-| products         | Data produk                          |
-| sellers          | Data penjual                         |
-| users            | Data pengguna simulasi               |
-| currentUser      | Informasi pengguna yang sedang login |
-| cart             | Data keranjang                       |
-| wishlist         | Data favorit                         |
-| orders           | Data pesanan                         |
-| reviews          | Data ulasan                          |
-| categories       | Daftar kategori produk               |
-| siteContent      | Teks hero dan isi halaman statis     |
-| siteSettings     | Biaya pengiriman dan kebijakan verifikasi |
+| Key Snapshot | Kegunaan | Tabel MySQL |
+| ---------------- | ------------------------------------ | ----------- |
+| products         | Katalog produk (difilter per role)    | `products` |
+| sellers          | Profil & status toko                 | `sellers` |
+| users            | Akun pengguna (terbatas per role)    | `users` |
+| currentUser      | Informasi akun yang sedang masuk     | session |
+| cart             | Keranjang pembeli                    | `cart_items` |
+| wishlist         | Favorit pembeli                      | `wishlist_items` |
+| orders           | Pesanan & riwayat status             | `orders`, `order_items`, `order_history` |
+| reviews          | Ulasan produk                        | `reviews` |
+| categories       | Daftar kategori produk               | `categories` |
+| siteContent      | Teks hero dan isi halaman statis     | `site_content` |
+| siteSettings     | Biaya pengiriman & kebijakan verifikasi | `site_settings` |
+| reports          | Laporan produk/toko (terbatas per role) | `reports` |
+| sellerNotifications | Notifikasi tindak lanjut untuk seller | `seller_notifications` |
 
 Ketentuan:
 
-1. Data awal dimuat dari data dummy JavaScript.
-2. Data disimpan ke LocalStorage ketika mengalami perubahan.
-3. Data harus tetap tersedia setelah halaman di-refresh.
-4. Data keranjang harus diperbarui ketika jumlah produk berubah.
-5. Stok harus diperbarui setelah transaksi simulasi berhasil sesuai aturan transaksi.
-6. Produk yang stoknya habis tidak dapat dibeli.
-7. Jangan menyimpan password asli atau informasi sensitif di LocalStorage.
-8. Sediakan mekanisme reset data dummy untuk keperluan pengujian.
-9. Data produk tetap berada pada key `products` yang sama untuk halaman pembeli dan penjual.
-10. Data statistik penjual dihitung dari transaksi dan stok yang tersimpan, bukan angka statis yang berbeda dari tabel.
-11. Semua data penjual dan transaksi yang tampil harus dibatasi oleh identitas penjual aktif.
-12. Data admin, status aktif pengguna, dan hasil promosi penjual tersimpan pada key `users` dan `sellers` yang sama.
-13. Kategori, konten, dan pengaturan area admin memakai key `categories`, `siteContent`, dan `siteSettings` serta ikut direset ke data awal.
-14. Field `isVerified` pada `sellers`, `isHidden` pada `reviews`, dan `stockRestored` pada `orders` menjadi penanda status moderasi tanpa mengubah relasi data lama.
-15. Perubahan publikasi produk, verifikasi toko, konten, dan pengaturan langsung terbaca oleh halaman pembeli pada browser yang sama.
-
-Catatan: LocalStorage hanya berlaku pada browser dan perangkat yang digunakan. Data tidak tersinkronisasi dengan pengguna lain.
+1. Perubahan umum dikirim melalui `PUT api/data.php` dengan `X-CSRF-Token`; operasi yang membutuhkan transaksi dan pemeriksaan ketat memakai endpoint khusus (`api/session.php`, `api/orders.php`, `api/reports.php`).
+2. Data harus tetap tersedia setelah halaman di-refresh dan tersinkron antarperangkat/role melalui MySQL.
+3. Stok diperbarui saat checkout dan dikembalikan sekali saat pembatalan sesuai penanda transaksi.
+4. Produk dengan stok habis, tidak dipublikasikan, atau berasal dari toko yang di-suspend tidak dapat dibeli.
+5. Password tidak pernah dikirim ke browser; akun demo dibuat oleh seeder dalam bentuk hash, admin memakai kredensial dari environment.
+6. Setiap pembacaan dan perubahan diverifikasi terhadap role dan identitas akun aktif di server.
+7. Laporan, status penangguhan toko, publikasi produk, dan notifikasi seller diubah dalam satu transaksi saat admin menindaklanjuti laporan.
 
 ### **13. Aturan dan Validasi Sistem**
 
@@ -1101,10 +1120,20 @@ Untuk menghindari kesalahan proses, website harus memiliki aturan berikut:
 - Data produk dari pesanan lama tetap menampilkan snapshot transaksi dan tidak berubah ketika produk diedit.
 - Penjual tidak dapat memproses pesanan yang belum dibayar atau pesanan yang dibatalkan.
 - Stok produk tidak boleh negatif; perubahan stok harus langsung tercermin pada ketersediaan produk pembeli.
-- Karena aplikasi hanya menggunakan LocalStorage, pemeriksaan peran adalah simulasi UI, bukan mekanisme keamanan untuk produksi.
+- Pemeriksaan peran dan kepemilikan data dilakukan di server PHP dengan session cookie HttpOnly dan token CSRF.
 - Hanya akun `admin` dengan status aktif yang dapat membuka halaman admin; buyer dan seller diarahkan ke halaman sesuai perannya.
 - Administrator tidak dapat menonaktifkan akun sendiri atau menurunkan role admin terakhir yang masih aktif.
 - Akun yang dinonaktifkan ditolak saat login dan sesinya dihapus pada pemeriksaan role berikutnya.
+
+**H. Pelaporan, Tindak Lanjut Admin, dan Penangguhan**
+
+- Hanya pembeli yang sudah masuk dapat mengirim laporan; target laporan harus berupa produk tayang atau toko yang masih aktif.
+- `reason_code` harus termasuk dalam daftar alasan yang ditentukan server; opsi `Lainnya` mewajibkan keterangan.
+- Laporan duplikat dari pelapor yang sama untuk target yang sama ditolak selama laporan sebelumnya berstatus `Baru` atau `Diproses`.
+- Hanya admin yang dapat mengubah status, menentukan aksi, dan memberi catatan tindak lanjut laporan.
+- Aksi `Suspend Toko` dan `Sembunyikan Produk` mewajibkan catatan admin dan langsung membatasi visibilitas katalog serta checkout.
+- Setiap tindak lanjut selalu menghasilkan notifikasi seller yang memuat alasan laporan dan keputusan admin; notifikasi hanya dapat dibaca oleh pemilik toko terkait.
+- Seller yang di-suspend tetap dapat membuka portal untuk membaca notifikasi, tetapi tidak dapat mengubah produk atau menerima pesanan baru.
 
 ### **14. Kebutuhan Non-Fungsional**
 
@@ -1114,7 +1143,7 @@ Untuk menghindari kesalahan proses, website harus memiliki aturan berikut:
 4. Navigasi antarhalaman harus berfungsi.
 5. Tampilan harus konsisten.
 6. Kode harus mudah dibaca dan dikembangkan.
-7. Data dummy harus terstruktur.
+7. Skema database dan data seeder harus terstruktur.
 8. Tidak boleh ada tombol yang tidak memiliki fungsi.
 9. Website harus dapat dijalankan secara lokal.
 10. Website harus kompatibel dengan browser modern seperti Google Chrome.
@@ -1129,7 +1158,7 @@ Pengembangan dilakukan secara bertahap agar pengerjaan lebih terarah.
 - Membuat struktur file.
 - Menentukan warna dan typography.
 - Menyiapkan aset gambar.
-- Menyiapkan data dummy.
+- Menyiapkan skema dan seeder MySQL.
 
 **Tahap 2 – Pembuatan Tampilan Utama**
 
@@ -1179,8 +1208,8 @@ Pengembangan dilakukan secara bertahap agar pengerjaan lebih terarah.
 
 **Tahap 7 – Integrasi JavaScript**
 
-- Menghubungkan data dummy dengan halaman.
-- Menghubungkan LocalStorage.
+- Menghubungkan snapshot MySQL (`Store`) dengan halaman.
+- Mengirim perubahan melalui API PHP + CSRF.
 - Menghubungkan seluruh tombol.
 - Membuat validasi.
 - Memastikan perhitungan berjalan benar.
@@ -1203,7 +1232,16 @@ Pengembangan dilakukan secara bertahap agar pengerjaan lebih terarah.
 - Menguji alur verifikasi toko, moderasi produk/ulasan, transaksi lintas toko, dan laporan dari area admin.
 - Menguji bahwa perubahan admin langsung terbaca pada katalog dan halaman pembeli.
 
-**Tahap 9 – Finalisasi**
+**Tahap 9 – Pelaporan dan Notifikasi**
+
+- Membuat tabel `reports`, `seller_notifications`, dan kolom penangguhan toko beserta migrasi idempoten.
+- Membuat endpoint `api/reports.php` untuk pembuatan laporan, tindak lanjut admin, dan penandaan notifikasi dibaca.
+- Menambahkan modal laporan produk/toko dan riwayat laporan pembeli.
+- Menambahkan halaman notifikasi seller, badge lonceng, dan banner penangguhan toko.
+- Menambahkan halaman moderasi laporan pada sidebar admin beserta badge laporan baru.
+- Menguji seluruh alur: pembeli melapor → admin menindaklanjuti → seller menerima notifikasi → efek publikasi/penangguhan diterapkan.
+
+**Tahap 10 – Finalisasi**
 
 - Memperbaiki bug.
 - Merapikan kode.
@@ -1258,50 +1296,46 @@ Website dianggap selesai apabila memenuhi kriteria berikut:
 | 39  | Laporan Penjualan | Omzet per toko terhitung sesuai periode dan dapat diekspor ke CSV |
 | 40  | Kategori | Penambahan, perubahan, dan penghapusan kategori tersinkron ke produk dan filter |
 | 41  | Konten Statis | Hero dan halaman informasi dapat diubah dari area admin |
-| 42  | Pengaturan | Biaya pengiriman, verifikasi toko, dan reset data berfungsi dari area admin |
+| 42  | Pengaturan | Biaya pengiriman dan verifikasi toko berfungsi dari area admin |
+| 43  | Report Produk & Toko | Pembeli dapat memilih alasan, mengisi keterangan, dan mengirim laporan; duplikat ditolak |
+| 44  | Riwayat Laporan Pembeli | Status dan tindak lanjut laporan tampil pada profil pembeli |
+| 45  | Moderasi Laporan Admin | Admin melihat alasan laporan, memilih status/aksi, dan memberi catatan tindak lanjut |
+| 46  | Notifikasi Seller | Seller menerima notifikasi berisi alasan laporan dan keputusan admin serta dapat menandainya dibaca |
+| 47  | Penangguhan & Sembunyikan | Aksi admin menyembunyikan produk/toko dari katalog, menolak checkout, dan dapat dipulihkan kembali |
 
 ### **17. Batasan Sistem**
 
 Versi pertama website memiliki batasan sebagai berikut:
 
-1. Website hanya menggunakan HTML, CSS, dan JavaScript.
-2. Tidak menggunakan backend.
-3. Tidak menggunakan database server.
-4. Seluruh data menggunakan dummy data.
-5. Transaksi hanya simulasi.
-6. Pembayaran tidak menggunakan uang sungguhan.
-7. Tidak menggunakan payment gateway.
-8. Tracking pengiriman hanya simulasi.
-9. Tidak terhubung dengan jasa ekspedisi.
-10. Data LocalStorage tidak tersinkronisasi antarperangkat.
-11. Dokumentasi hasil tangkapan merupakan foto pendukung dari penjual dan belum diverifikasi secara otomatis.
-12. Login dan register hanya untuk simulasi frontend.
-13. Dashboard, statistik, stok, dan transaksi penjual menggunakan data LocalStorage lokal; bukan data operasional aktual.
-14. Upload gambar penjual hanya berupa URL atau file lokal terbatas untuk prototipe; belum ada layanan penyimpanan file.
+1. Frontend menggunakan HTML, Tailwind CSS via CDN, dan Vanilla JavaScript.
+2. Backend memakai PHP 8 native (tanpa framework) dengan MySQL 8.
+3. Pembayaran transfer bank/e-wallet disimulasikan dengan kode struk; COD menampilkan tagihan.
+4. Tidak menggunakan payment gateway.
+5. Tracking pengiriman hanya simulasi status.
+6. Tidak terhubung dengan jasa ekspedisi.
+7. Dokumentasi hasil tangkapan merupakan foto pendukung dari penjual dan belum diverifikasi secara otomatis.
+8. Login dan register memakai sesi server; akun admin dikonfigurasi melalui environment, bukan register publik.
+9. Upload gambar disimpan pada folder lokal `uploads/products/`; belum memakai layanan penyimpanan objek.
+10. Notifikasi laporan hanya tampil di dalam aplikasi, belum dikirim melalui email atau push notification.
 
 ### **18. Pengembangan Berikutnya**
 
 Apabila website dikembangkan menjadi aplikasi yang lebih lengkap, fitur berikut dapat ditambahkan:
 
-- Backend menggunakan Laravel.
-- Database MySQL.
-- Backend dan database untuk autentikasi/otorisasi yang aman serta sinkronisasi multi-perangkat.
-- Penyimpanan gambar terpusat dan upload foto hasil tangkapan.
-- Verifikasi dokumentasi hasil tangkapan.
-- Payment gateway.
-- Integrasi jasa pengiriman.
+- Migrasi ke framework backend dan build Tailwind untuk produksi.
+- Penyimpanan gambar terpusat dan verifikasi dokumentasi hasil tangkapan.
+- Payment gateway dan integrasi jasa pengiriman.
 - Tracking pengiriman secara real-time.
-- Notifikasi pesanan.
+- Notifikasi email/push untuk pesanan dan laporan, serta banding penangguhan toko.
 - Chat antara pembeli dan penjual.
 - Laporan penjualan lintas periode dengan grafik dan ekspor lanjutan.
-- Sistem rating dan ulasan yang tersimpan di database.
 - Rekonsiliasi pembayaran, pencairan dana, dan laporan akuntansi.
 
 ### **19. Gambaran Akhir Produk**
 
 AkuAnakNelayan merupakan website marketplace yang menghubungkan nelayan dengan konsumen melalui sistem penjualan online.
 
-Fokus utama website bukan hanya menyediakan tempat untuk membeli hasil laut, tetapi juga menyediakan alat kerja sederhana bagi nelayan untuk mengelola produk, stok, dan pesanan. Pembeli tetap memperoleh informasi yang transparan mengenai produk, kesegaran, waktu penangkapan, serta dokumentasi hasil tangkapan. Pada versi frontend, portal penjual dan area admin beroperasi menggunakan data dummy yang tersimpan di LocalStorage; area admin menyediakan ringkasan marketplace dan pengelolaan akun dengan sumber data yang sama.
+Fokus utama website bukan hanya menyediakan tempat untuk membeli hasil laut, tetapi juga menyediakan alat kerja sederhana bagi nelayan untuk mengelola produk, stok, dan pesanan. Pembeli memperoleh informasi yang transparan mengenai produk, kesegaran, waktu penangkapan, serta dokumentasi hasil tangkapan, dan dapat melaporkan produk atau toko yang bermasalah. Portal penjual dan area admin beroperasi di atas data MySQL yang sama melalui API PHP; admin menindaklanjuti laporan pembeli dengan aksi moderasi yang otomatis memberi tahu seller.
 
 Dengan adanya informasi tersebut, pembeli diharapkan dapat lebih mudah menentukan produk yang ingin dibeli, sedangkan nelayan memiliki media tambahan untuk memasarkan hasil tangkapannya kepada konsumen yang lebih luas.
 
@@ -1313,12 +1347,12 @@ Buat website AkuAnakNelayan berdasarkan seluruh kebutuhan yang dijelaskan dalam 
 
 Ketentuan pengerjaan:
 
-1. Gunakan HTML, CSS, dan Vanilla JavaScript.
-2. Jangan menggunakan Laravel, React, Vue, atau framework JavaScript lainnya.
-3. Gunakan LocalStorage untuk penyimpanan data simulasi.
+1. Gunakan HTML, Tailwind CSS via CDN, dan Vanilla JavaScript untuk frontend; PHP 8 + MySQL untuk backend.
+2. Jangan menggunakan framework PHP atau framework JavaScript.
+3. Simpan seluruh data di MySQL melalui `api/*.php` dengan session dan CSRF; jangan memakai LocalStorage atau data dummy fallback.
 4. Buat setiap halaman sesuai struktur sitemap.
 5. Pisahkan file HTML, CSS, dan JavaScript.
-6. Gunakan data dummy yang realistis dan saling terhubung.
+6. Gunakan data seeder yang realistis dan saling terhubung.
 7. Pastikan seluruh tombol dan fitur benar-benar berfungsi.
 8. Jangan hanya membuat tampilan statis.
 9. Pastikan informasi stok, kesegaran, tanggal penangkapan, dan dokumentasi hasil tangkapan ditampilkan.
@@ -1336,6 +1370,6 @@ Ketentuan pengerjaan:
 21. Jangan mengubah teknologi yang sudah ditentukan dalam PRD.
 22. Kerjakan proyek secara bertahap dan pastikan setiap tahap dapat dijalankan sebelum melanjutkan ke tahap berikutnya.
 23. Area admin memakai pola komponen dan aturan data yang sama dengan portal penjual; akun admin tidak dibuat melalui register publik.
-24. Verifikasi toko, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan memakai key LocalStorage yang telah ditentukan serta tidak menambah dependency baru.
+24. Verifikasi toko, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, pengaturan, serta pelaporan produk/toko dan notifikasi seller memakai MySQL melalui API PHP yang telah ditentukan serta tidak menambah dependency baru.
 
 **Prioritas utama:** Buat website yang memiliki tampilan profesional, mudah digunakan, dan seluruh fitur frontend-nya berjalan dengan baik. Jangan hanya fokus pada tampilan visual, tetapi pastikan logika JavaScript dan hubungan antarhalaman juga berfungsi.

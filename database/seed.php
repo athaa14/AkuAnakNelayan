@@ -24,6 +24,34 @@ function ensureSchema(PDO $pdo): void
     }
 }
 
+function ensureReportSchema(PDO $pdo): void
+{
+    $migration = file_get_contents(__DIR__ . '/migrations/002_reports.sql');
+    if ($migration === false) {
+        throw new RuntimeException('Tidak dapat membaca database/migrations/002_reports.sql.');
+    }
+    $lines = array_filter(explode("\n", $migration), static fn(string $line): bool =>
+        !str_starts_with(trim($line), '--')
+    );
+    $columnCheck = $pdo->prepare(
+        'SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?'
+    );
+    foreach (explode(';', implode("\n", $lines)) as $statement) {
+        $statement = trim($statement);
+        if ($statement === '') {
+            continue;
+        }
+        if (preg_match('/^ALTER\s+TABLE\s+sellers\s+ADD\s+COLUMN\s+([A-Za-z0-9_]+)/i', $statement, $match)) {
+            $columnCheck->execute(['sellers', $match[1]]);
+            if ($columnCheck->fetchColumn() !== false) {
+                continue;
+            }
+        }
+        $pdo->exec($statement);
+    }
+}
+
 $fixturePath = __DIR__ . '/seed-data.json';
 $fixture = json_decode((string)file_get_contents($fixturePath), true, 512, JSON_THROW_ON_ERROR);
 $pdo = database();
@@ -34,6 +62,7 @@ $productIdMap = [];
 
 try {
     ensureSchema($pdo);
+    ensureReportSchema($pdo);
     $pdo->beginTransaction();
 
     $userInsert = $pdo->prepare(
@@ -190,6 +219,36 @@ try {
     $settingInsert->execute(['siteSettings', json_encode($fixture['siteSettings'], JSON_THROW_ON_ERROR)]);
     $contentInsert = $pdo->prepare('INSERT IGNORE INTO site_content (content_key, content_value) VALUES (?, ?)');
     $contentInsert->execute(['siteContent', json_encode($fixture['siteContent'], JSON_THROW_ON_ERROR)]);
+
+    $reportDemoKey = 'reports-demo-v1';
+    $migrationInsert = $pdo->prepare('INSERT INTO seed_migrations (migration_key) VALUES (?)');
+    $migrationLookup->execute([$reportDemoKey]);
+    if ($migrationLookup->fetchColumn() === false && (int)$pdo->query('SELECT COUNT(*) FROM reports')->fetchColumn() === 0) {
+        $demoBuyer = $userIdMap[(string)$fixture['users'][0]['id']] ?? '';
+        $demoBuyerName = (string)$fixture['users'][0]['name'];
+        $demoProductId = $productIdMap[(int)$fixture['products'][0]['id']] ?? 0;
+        $demoProductName = (string)$fixture['products'][0]['name'];
+        $demoSellerId = $sellerIdMap[(int)$fixture['sellers'][0]['id']] ?? 0;
+        $demoSellerName = (string)$fixture['sellers'][0]['shopName'];
+        if ($demoBuyer !== '' && $demoProductId > 0 && $demoSellerId > 0) {
+            $demoReportInsert = $pdo->prepare(
+                'INSERT INTO reports
+                 (target_type, target_id, target_name, reporter_user_id, reporter_name, reason_code, reason_label, detail, status)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
+            $demoReportInsert->execute([
+                'product', $demoProductId, $demoProductName, $demoBuyer, $demoBuyerName,
+                'bad_condition', 'Produk rusak / tidak segar',
+                'Kondisi ikan saat diterima terlihat kurang segar dibanding foto produk.', 'Baru',
+            ]);
+            $demoReportInsert->execute([
+                'seller', $demoSellerId, $demoSellerName, $demoBuyer, $demoBuyerName,
+                'fraud', 'Indikasi penipuan / tidak mengirim barang',
+                'Pesanan belum dikirim setelah pembayaran dikonfirmasi.', 'Baru',
+            ]);
+        }
+        $migrationInsert->execute([$reportDemoKey]);
+    }
 
     $pdo->commit();
     fwrite(STDOUT, "Seed completed. Existing records were left unchanged.\n");

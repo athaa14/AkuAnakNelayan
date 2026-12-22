@@ -25,6 +25,24 @@ Login, registrasi, dan semua data aplikasi menggunakan API PHP dengan session co
 
 Halaman harus dibuka melalui server PHP; akses `file://` tidak didukung. Jika MySQL atau skema belum siap, aplikasi menampilkan pesan koneksi/skema dan tidak beralih ke data dummy browser.
 
+### Migrasi Pelaporan
+
+Jalankan `php database/seed.php` (atau terapkan `database/migrations/002_reports.sql` pada MySQL) untuk memastikan tabel `reports`, `seller_notifications`, dan kolom penangguhan pada `sellers` tersedia. Migrasi ini idempoten dan tidak menghapus data yang sudah ada.
+
+### Alur Pelaporan Produk & Toko
+
+1. **Pembeli**: pada `pembeli/product-detail.html`, klik **Laporkan Produk** atau **Laporkan Toko** pada kartu penjual. Pilih salah satu alasan yang tersedia (atau **Lainnya** dengan keterangan wajib), tambahkan keterangan opsional, lalu kirim. Riwayat laporan dapat dilihat di **Profil → Laporan Saya**. Satu akun tidak dapat mengirim laporan duplikat untuk target yang sama selama laporan sebelumnya masih aktif.
+2. **Admin**: buka menu **Moderasi Laporan** (`admin/admin-complaints.html`) untuk melihat seluruh laporan beserta target, pelapor, alasan, keterangan, dan waktu. Tentukan status (`Diproses`, `Selesai`, `Ditolak`) dan aksi tindak lanjut:
+   - **Peringatan**: mengirim notifikasi peringatan ke seller.
+   - **Sembunyikan Produk**: menonaktifkan publikasi produk yang dilaporkan sehingga hilang dari katalog pembeli.
+   - **Suspend Toko**: menangguhkan toko; seluruh produk toko disembunyikan dari katalog dan checkout ke toko tersebut ditolak, seller tetap dapat masuk untuk membaca notifikasi.
+   - **Aktifkan Kembali**: memulihkan produk/toko yang sebelumnya disembunyikan atau ditangguhkan.
+   - **Tolak Laporan**: menutup laporan tanpa tindakan terhadap seller.
+   Aksi berat (`Suspend Toko`, `Sembunyikan Produk`, `Aktifkan Kembali`) mewajibkan catatan admin.
+3. **Seller**: ikon lonceng pada navbar menampilkan jumlah notifikasi belum dibaca. Halaman `seller/seller-notifications.html` menampilkan laporan terhadap produk/toko sendiri beserta alasan, keputusan, dan catatan admin. Banner penangguhan juga tampil pada dashboard penjual bila toko di-suspend.
+
+Seluruh perubahan laporan, status toko, dan notifikasi disimpan di MySQL dan dilindungi session cookie HttpOnly serta token CSRF.
+
 ### Foto Produk
 
 Admin dan penjual dapat mengunggah foto utama produk; penjual juga dapat mengunggah foto dokumentasi tambahan. File JPG, PNG, atau WebP (maksimal 5 MB per file) disimpan di `uploads/products/`, sementara path relatifnya disimpan pada kolom `image` dan `proof_images` di MySQL. Pastikan folder tersebut dapat ditulis oleh PHP. Jika batas PHP lebih kecil, sesuaikan `upload_max_filesize` (minimal `5M`) dan `post_max_size` (minimal `8M`) pada `php.ini` Laragon yang aktif, lalu restart Laragon.
@@ -56,6 +74,7 @@ Alamat email dan password admin adalah nilai `APP_ADMIN_EMAIL` dan `APP_ADMIN_PA
 - Portal penjual untuk ringkasan penjualan, inventaris, transaksi, laporan penjualan dengan ekspor CSV, dan profil toko
 - Area admin untuk dasbor statistik, kelola pengguna, verifikasi penjual, moderasi produk/ulasan, transaksi lintas toko, laporan CSV, kategori, konten, dan pengaturan
 - Moderasi produk admin dengan pencarian dan operasi CRUD MySQL melalui PHP/PDO
+- Pelaporan produk dan toko oleh pembeli dengan pilihan alasan, tindak lanjut admin, serta notifikasi otomatis ke seller (termasuk peringatan, sembunyikan produk, dan penangguhan toko)
 - Laporan penjualan penjual dengan statistik periode, produk terlaris, tabel transaksi, dan ekspor CSV
 - Aksi stok cepat serta hapus produk yang belum pernah terjual pada portal penjual
 - Penyimpanan semua domain aplikasi pada MySQL melalui API PHP; seeder hanya memasukkan data demo yang belum ada dan tidak mereset data pengguna

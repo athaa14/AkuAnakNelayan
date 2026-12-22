@@ -111,9 +111,122 @@ function buyProductNow(productId) {
     location.href = "../pembeli/checkout.html";
 }
 
+const REPORT_REASONS = {
+    product: [
+        ["misleading_info", "Informasi produk menyesatkan"],
+        ["bad_condition", "Produk rusak / tidak segar"],
+        ["fake_photo", "Foto produk tidak sesuai"],
+        ["unfair_price", "Harga tidak wajar"],
+        ["prohibited_product", "Produk terlarang / tidak layak jual"],
+        ["other_product", "Lainnya"]
+    ],
+    seller: [
+        ["fraud", "Indikasi penipuan / tidak mengirim barang"],
+        ["abusive_behavior", "Sikap kasar / pelanggaran etika"],
+        ["fake_identity", "Identitas toko palsu"],
+        ["spam", "Spam / promosi tidak sah"],
+        ["policy_violation", "Pelanggaran kebijakan marketplace"],
+        ["other_seller", "Lainnya"]
+    ]
+};
+
+function reportStatusBadge(status) {
+    const color = status === "Baru"
+        ? "bg-rose-100 text-rose-700"
+        : status === "Diproses"
+            ? "bg-amber-100 text-amber-800"
+            : status === "Selesai"
+                ? "bg-emerald-50 text-emerald-700"
+                : "bg-slate-100 text-slate-600";
+    return `<span class="inline-flex whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${color}">${escapeHTML(status)}</span>`;
+}
+
 function updateNavBadges() {
     document.querySelectorAll("[data-cart-count]").forEach(element => element.textContent = cartCount());
     document.querySelectorAll("[data-wishlist-count]").forEach(element => element.textContent = wishlistIds().length);
+    const newReports = (Store.state.reports || []).filter(report => report.status === "Baru").length;
+    const unreadNotifications = (Store.state.sellerNotifications || []).filter(item => !item.isRead).length;
+    document.querySelectorAll("[data-report-count]").forEach(element => {
+        element.textContent = newReports;
+        element.classList.toggle("hidden", newReports === 0);
+    });
+    document.querySelectorAll("[data-notification-count]").forEach(element => {
+        element.textContent = unreadNotifications;
+        element.classList.toggle("hidden", unreadNotifications === 0);
+    });
+}
+
+function renderReportModal(targetType, targetId, targetName) {
+    if (!Auth.requireBuyer()) return;
+    document.querySelector("#reportModal")?.remove();
+    const isProduct = targetType === "product";
+    const options = (REPORT_REASONS[targetType] || []).map(([code, label], index) => `
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-700 transition has-[:checked]:border-teal-600 has-[:checked]:bg-teal-50">
+            <input type="radio" name="reasonCode" value="${code}" class="accent-teal-700" ${index === 0 ? "checked" : ""}>
+            <span>${escapeHTML(label)}</span>
+        </label>
+    `).join("");
+    document.body.insertAdjacentHTML("beforeend", `
+        <div id="reportModal" class="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/50 px-4 py-8" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+            <form id="reportForm" class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 id="reportModalTitle" class="font-heading text-xl font-extrabold text-slate-900">Laporkan ${isProduct ? "produk" : "toko"}</h2>
+                        <p class="mt-1 text-sm text-slate-500">${isProduct ? "Produk" : "Toko"}: <strong class="text-slate-800">${escapeHTML(targetName)}</strong></p>
+                    </div>
+                    <button type="button" id="reportModalClose" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50" aria-label="Tutup">${icon("x", 18)}</button>
+                </div>
+                <fieldset class="mt-5">
+                    <legend class="text-xs font-bold uppercase tracking-wide text-slate-600">Pilih alasan laporan</legend>
+                    <div class="mt-3 grid gap-2">${options}</div>
+                </fieldset>
+                <label class="mt-5 block text-xs font-bold text-slate-600">Keterangan tambahan <span class="font-normal text-slate-400">(wajib jika memilih Lainnya)</span>
+                    <textarea id="reportDetail" name="detail" rows="3" maxlength="1000" placeholder="Jelaskan masalah yang Anda temukan..." class="mt-1 block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-800"></textarea>
+                </label>
+                <div class="mt-6 flex justify-end gap-2">
+                    <button type="button" id="reportCancel" class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 transition hover:bg-slate-50">Batal</button>
+                    <button type="submit" id="reportSubmit" class="rounded-lg bg-teal-700 px-4 py-2 text-sm font-bold text-white transition hover:bg-teal-800">Kirim Laporan</button>
+                </div>
+            </form>
+        </div>
+    `);
+    const modal = document.querySelector("#reportModal");
+    const form = document.querySelector("#reportForm");
+    const detail = document.querySelector("#reportDetail");
+    const submit = document.querySelector("#reportSubmit");
+    const close = () => modal.remove();
+    document.querySelector("#reportModalClose").addEventListener("click", close);
+    document.querySelector("#reportCancel").addEventListener("click", close);
+    modal.addEventListener("click", event => {
+        if (event.target === modal) close();
+    });
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+        const reasonCode = form.querySelector('input[name="reasonCode"]:checked')?.value || "";
+        const description = detail.value.trim();
+        if (reasonCode.startsWith("other_") && !description) {
+            return toast("Keterangan wajib diisi untuk alasan Lainnya", "alert-circle");
+        }
+        submit.disabled = true;
+        try {
+            const response = await fetch("../api/reports.php", {
+                method: "POST",
+                credentials: "same-origin",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
+                body: JSON.stringify({ action: "create", targetType, targetId: Number(targetId), reasonCode, detail: description })
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Laporan tidak dapat dikirim.");
+            Store.refresh();
+            close();
+            toast("Laporan terkirim ke admin. Terima kasih atas laporannya.");
+        } catch (error) {
+            toast(error.message || "Laporan tidak dapat dikirim.", "alert-circle");
+        } finally {
+            submit.disabled = false;
+        }
+    });
+    if (window.lucide) lucide.createIcons();
 }
 
 function toast(message, iconName = "check-circle") {
@@ -201,6 +314,7 @@ function renderSellerNavbar(active = "") {
         ["seller-products", "Produk Saya", "../seller/seller-products.html"],
         ["seller-orders", "Transaksi", "../seller/seller-orders.html"],
         ["seller-reports", "Laporan", "../seller/seller-reports.html"],
+        ["seller-notifications", "Notifikasi", "../seller/seller-notifications.html"],
         ["seller-profile", "Profil Toko", "../seller/seller-profile.html"]
     ];
     const links = navItems.map(([key, label, href]) => `
@@ -216,6 +330,9 @@ function renderSellerNavbar(active = "") {
                 <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
                 <div class="ml-auto flex items-center gap-2 md:order-3">
                     <span class="hidden max-w-40 truncate text-right text-xs font-semibold text-slate-600 lg:block">${seller?.shopName || ""}</span>
+                    <a class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../seller/seller-notifications.html" title="Notifikasi laporan">
+                        ${icon("bell", 18)}<span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] grid place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
+                    </a>
                     <a class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="sellerLogout">Keluar</button>
                 </div>
@@ -224,6 +341,7 @@ function renderSellerNavbar(active = "") {
     `);
     // Logout button clears the active session through the shared auth helper.
     document.querySelector("#sellerLogout").addEventListener("click", () => Auth.logout());
+    updateNavBadges();
     if (window.lucide) lucide.createIcons();
 }
 
@@ -247,6 +365,7 @@ function renderAdminNavbar(active = "") {
         ["admin-products", "Produk", "../admin/admin-products.html", "package"],
         ["admin-orders", "Transaksi", "../admin/admin-orders.html", "receipt-text"],
         ["admin-reviews", "Ulasan", "../admin/admin-reviews.html", "star"],
+        ["admin-complaints", "Moderasi Laporan", "../admin/admin-complaints.html", "flag"],
         ["admin-reports", "Laporan", "../admin/admin-reports.html", "chart-column"],
         ["admin-categories", "Kategori", "../admin/admin-categories.html", "tags"],
         ["admin-content", "Konten", "../admin/admin-content.html", "file-text"],
@@ -256,6 +375,7 @@ function renderAdminNavbar(active = "") {
         <a class="admin-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${key === active ? "bg-teal-50 text-teal-800 ring-1 ring-teal-100" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}" href="${href}">
             ${icon(iconName, 18)}
             <span>${label}</span>
+            ${key === "admin-complaints" ? `<span class="ml-auto hidden h-[18px] min-w-[18px] grid place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white" data-report-count>0</span>` : ""}
         </a>
     `).join("");
 
@@ -349,6 +469,7 @@ function renderAdminNavbar(active = "") {
     });
 
     document.querySelector("#adminLogout").addEventListener("click", () => Auth.logout());
+    updateNavBadges();
     if (window.lucide) lucide.createIcons();
 }
 

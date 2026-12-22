@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifikasi Laporan - AkuAnakNelayan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/style.css"><script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-slate-50 font-sans text-slate-800" data-seller-active="seller-notifications">
+    <main class="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8">
+        <header class="mt-7 flex flex-col justify-between gap-4 rounded-2xl bg-amber-50 px-5 py-7 sm:flex-row sm:items-end sm:px-8">
+            <div><p class="text-xs font-bold uppercase tracking-[.16em] text-teal-700">Area penjual</p><h1 class="mt-2 font-heading text-3xl font-extrabold text-slate-900">Notifikasi Laporan</h1><p class="mt-2 text-sm text-slate-600">Laporan pembeli terhadap produk/toko Anda dan tindak lanjut dari administrator.</p></div>
+            <button id="markAllRead" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" type="button"><span data-lucide="check-check" style="width:16px;height:16px"></span>Tandai semua dibaca</button>
+        </header>
+        <section class="mb-10 mt-6 grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-100 px-5 py-4 sm:px-6"><h2 class="font-heading text-lg font-extrabold text-slate-900">Pemberitahuan dari Admin</h2></div>
+                <div id="notificationList" class="divide-y divide-slate-100"></div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <div class="border-b border-slate-100 px-5 py-4 sm:px-6"><h2 class="font-heading text-lg font-extrabold text-slate-900">Daftar Laporan Masuk</h2><p class="mt-1 text-sm text-slate-500">Alasan laporan terhadap produk dan toko Anda.</p></div>
+                <div id="sellerReportList" class="divide-y divide-slate-100"></div>
+            </div>
+        </section>
+    </main>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/storage.js"></script><script src="../assets/js/auth.js"></script>
+    <script src="../assets/js/shared.js"></script><script src="../assets/js/seller-common.js"></script><script src="../assets/js/seller-notifications.js"></script>
+</body>
+</html>
