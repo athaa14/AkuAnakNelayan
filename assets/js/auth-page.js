@@ -9,7 +9,6 @@ function showAuthMessage(type, message) {
     authSuccess.textContent = type === "success" ? message : "";
     authError.classList.toggle("hidden", type !== "error");
     authSuccess.classList.toggle("hidden", type !== "success");
-    if (type === "error") toast(message, "alert-circle", 4000);
 }
 
 function redirectAfterAuth(role) {
@@ -64,8 +63,30 @@ function togglePasswordVisibility(inputId, button) {
     button.setAttribute("aria-pressed", String(isVisible));
 }
 
+const submitButton = authForm.querySelector('button[type="submit"]');
+const formButtons = [...authForm.querySelectorAll("button")];
+const submitLabel = submitButton.textContent;
+let submitting = false;
+
+function setFormLoading(loading, label = submitLabel) {
+    formButtons.forEach(button => {
+        button.disabled = loading;
+        if (button === submitButton) button.textContent = label;
+    });
+}
+
 if (isRegister) {
-    // input/change events keep password confirmation validation up to date.
+    const validators = {
+        name: [value => value.length > 0, "Nama lengkap wajib diisi."],
+        email: [value => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), "Format email tidak valid."],
+        phone: [value => /^[0-9+() -]{8,20}$/.test(value), "Format nomor telepon tidak valid (8–20 karakter)."],
+        address: [value => value.length > 0, "Alamat wajib diisi."],
+        shopName: [value => value.length > 0, "Nama toko wajib diisi."],
+        description: [value => value.trim().length >= 10, "Deskripsi toko minimal 10 karakter."],
+        location: [value => value.length > 0, "Lokasi toko wajib diisi."]
+    };
+
+    // input/change events keep custom validity and form messages up to date.
     function validatePasswordMatch() {
         const hasBothValues = passwordInput.value && confirmInput.value;
         const matches = !hasBothValues || passwordInput.value === confirmInput.value;
@@ -73,41 +94,58 @@ if (isRegister) {
         return matches;
     }
 
-    passwordInput.addEventListener("input", validatePasswordMatch);
-    confirmInput.addEventListener("input", () => {
-        showAuthMessage("", "");
+    function validateRegisterFields() {
+        Object.entries(validators).forEach(([name, [check, message]]) => {
+            const input = authForm.elements[name];
+            if (!input || (input.closest("#sellerFields") && !isSellerRegistration)) return;
+            input.setCustomValidity(check(input.value.trim()) ? "" : message);
+        });
         validatePasswordMatch();
+    }
+
+    authForm.addEventListener("input", () => {
+        showAuthMessage("", "");
+        validateRegisterFields();
     });
-    confirmInput.addEventListener("change", validatePasswordMatch);
+    authForm.addEventListener("change", validateRegisterFields);
+} else {
+    authForm.addEventListener("input", () => showAuthMessage("", ""));
 }
 
 // The submit handler validates the form before creating an account or logging in.
 authForm.addEventListener("submit", async event => {
     event.preventDefault();
+    if (submitting) return;
     showAuthMessage("", "");
+    if (isRegister) validateRegisterFields();
     if (!authForm.reportValidity()) return;
 
     const data = Object.fromEntries(new FormData(authForm));
-    if (isRegister) {
-        const result = await Auth.register(data, isSellerRegistration ? "seller" : "buyer");
-        if (result.error) {
-            showAuthMessage("error", `Pendaftaran gagal: ${result.error}`);
-            return;
-        }
-        const message = `Berhasil mendaftar sebagai ${roleLabel(result.user.role)} — ${result.user.name}`;
-        showAuthMessage("success", message);
-        setAuthFlash(message);
-        setTimeout(() => redirectAfterAuth(result.user.role), 700);
-        return;
+    const email = String(data.email || "").trim();
+    submitting = true;
+    setFormLoading(true, isRegister ? "Mendaftarkan…" : "Memproses…");
+
+    let result;
+    try {
+        result = isRegister
+            ? await Auth.register(data, isSellerRegistration ? "seller" : "buyer")
+            : await Auth.login(email, data.password);
+    } catch (_) {
+        result = { error: "Permintaan gagal. Coba lagi." };
     }
-    const result = await Auth.login(data.email, data.password);
+
     if (result.error) {
-        showAuthMessage("error", `Login gagal (${data.email}): ${result.error}`);
+        const prefix = isRegister ? `Pendaftaran gagal (${email || "-"}): ` : `Login gagal (${email || "-"}): `;
+        showAuthMessage("error", prefix + result.error);
+        submitting = false;
+        setFormLoading(false);
         return;
     }
+
     const user = result.user;
-    const message = `Berhasil login sebagai ${roleLabel(user.role)} — ${user.name} (${user.email})`;
+    const message = `Berhasil ${isRegister ? "mendaftar" : "login"} sebagai ${roleLabel(user.role)} — ${user.name} (${user.email})`;
     showAuthMessage("success", message);
     setAuthFlash(message);
+    setFormLoading(true, "Mengalihkan…");
     setTimeout(() => redirectAfterAuth(user.role), 700);
 });

@@ -3,10 +3,13 @@ if (Auth.requireBuyer()) {
     renderFooter();
 
     const current = Auth.current();
-    document.querySelector("#profileImage").src = current.profileImage;
+    document.querySelector("#profileImage").src = productImageSrc(current.profileImage);
+    document.querySelector("#profileImage").onerror = () => resetProductImage(document.querySelector("#profileImage"));
     document.querySelector("#profileImage").alt = current.name;
     document.querySelector("#profileName").textContent = current.name;
     document.querySelector("#profileEmail").textContent = current.email;
+    const joinedAt = document.querySelector("#profileJoinedAt");
+    if (joinedAt) joinedAt.value = current.createdAt ? formatDate(current.createdAt) : "-";
     const form = document.querySelector("#profileForm");
     form.elements.name.value = current.name;
     form.elements.email.value = current.email;
@@ -15,22 +18,29 @@ if (Auth.requireBuyer()) {
 
     form.addEventListener("submit", async event => {
         event.preventDefault();
+        if (!form.reportValidity()) return;
+        const button = form.querySelector('[type="submit"]');
         const data = new FormData(form);
         const updated = {
             ...current,
-            name: data.get("name").trim(),
-            email: data.get("email").trim(),
-            phone: data.get("phone").trim(),
-            address: data.get("address").trim()
+            name: String(data.get("name")).trim(),
+            email: String(data.get("email")).trim(),
+            phone: String(data.get("phone")).trim(),
+            address: String(data.get("address")).trim()
         };
         const users = [...Store.get("users", DATA.users)];
         const index = users.findIndex(user => user.id === current.id);
-        if (index < 0) return toast("Profil tidak ditemukan", "alert-circle");
+        if (index < 0) return toast("Profil tidak ditemukan", "error");
         users[index] = { ...users[index], ...updated };
-        if (!await Store.set("users", users, [users[index]])) return;
+        button.disabled = true;
+        button.textContent = "Menyimpan…";
+        const saved = await Store.set("users", users, [users[index]]);
+        button.disabled = false;
+        button.textContent = "Simpan Perubahan";
+        if (!saved) return;
         Store.cache("currentUser", updated);
-        toast("Profil berhasil diperbarui");
-        setTimeout(() => location.reload(), 500);
+        setFlash("Profil berhasil diperbarui");
+        location.reload();
     });
 
     const reports = Store.get("reports", []).filter(report => String(report.reporterUserId) === String(current.id));

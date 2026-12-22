@@ -14,6 +14,7 @@ function publicUser(array $row): array
         'profileImage' => $row['profile_image'],
         'role' => $row['role'],
         'isActive' => (bool)$row['is_active'],
+        'createdAt' => isset($row['created_at']) ? str_replace(' ', 'T', (string)$row['created_at']) : null,
     ];
     if ($row['seller_id'] !== null) {
         $user['sellerId'] = (int)$row['seller_id'];
@@ -36,10 +37,20 @@ function validateAccountInput(array $input, bool $seller): array
     $phone = trim((string)($input['phone'] ?? ''));
     $address = trim((string)($input['address'] ?? ''));
     $password = (string)($input['password'] ?? '');
-    if ($name === '' || strlen($name) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)
-        || strlen($email) > 190 || !preg_match('/^[0-9+() -]{8,20}$/', $phone)
-        || $address === '' || strlen($address) > 500 || strlen($password) < 4 || strlen($password) > 4096) {
-        respond(['error' => 'Data akun tidak valid. Periksa kembali semua kolom.'], 422);
+    if ($name === '' || strlen($name) > 120) {
+        respond(['error' => 'Nama lengkap wajib diisi (maksimal 120 karakter).'], 422);
+    }
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
+        respond(['error' => 'Format email tidak valid.'], 422);
+    }
+    if (!preg_match('/^[0-9+() -]{8,20}$/', $phone)) {
+        respond(['error' => 'Format nomor telepon tidak valid (8–20 karakter).'], 422);
+    }
+    if ($address === '' || strlen($address) > 500) {
+        respond(['error' => 'Alamat wajib diisi (maksimal 500 karakter).'], 422);
+    }
+    if (strlen($password) < 4 || strlen($password) > 4096) {
+        respond(['error' => 'Password harus 4–4096 karakter.'], 422);
     }
     $profileImage = 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80';
     $shop = null;
@@ -49,9 +60,14 @@ function validateAccountInput(array $input, bool $seller): array
             'description' => trim((string)($input['description'] ?? '')),
             'location' => trim((string)($input['location'] ?? '')),
         ];
-        if ($shop['name'] === '' || strlen($shop['name']) > 120 || strlen($shop['description']) < 10
-            || strlen($shop['description']) > 1000 || $shop['location'] === '' || strlen($shop['location']) > 160) {
-            respond(['error' => 'Data toko tidak valid. Lengkapi nama, deskripsi, dan lokasi toko.'], 422);
+        if ($shop['name'] === '' || strlen($shop['name']) > 120) {
+            respond(['error' => 'Nama toko wajib diisi (maksimal 120 karakter).'], 422);
+        }
+        if (strlen($shop['description']) < 10 || strlen($shop['description']) > 1000) {
+            respond(['error' => 'Deskripsi toko harus 10–1000 karakter.'], 422);
+        }
+        if ($shop['location'] === '' || strlen($shop['location']) > 160) {
+            respond(['error' => 'Lokasi toko wajib diisi (maksimal 160 karakter).'], 422);
         }
     }
     return [$name, $email, $phone, $address, $password, $profileImage, $shop];
@@ -99,6 +115,7 @@ if ($method === 'POST') {
                 'id' => $id, 'name' => $name, 'email' => $email, 'phone' => $phone,
                 'address' => $address, 'profileImage' => $profileImage,
                 'role' => $seller ? 'seller' : 'buyer', 'isActive' => true,
+                'createdAt' => str_replace(' ', 'T', (string)$pdo->query('SELECT CURRENT_TIMESTAMP')->fetchColumn()),
             ];
             if ($sellerId !== null) {
                 $user['sellerId'] = $sellerId;
@@ -109,7 +126,7 @@ if ($method === 'POST') {
                 $pdo->rollBack();
             }
             if ((string)$error->getCode() === '23000') {
-                respond(['error' => 'Email sudah digunakan.'], 409);
+                respond(['error' => 'Email sudah digunakan. Silakan masuk atau gunakan email lain.'], 409);
             }
             error_log('Account registration failed: ' . $error->getMessage());
             respond(['error' => 'Akun tidak dapat dibuat saat ini.'], 500);
@@ -136,8 +153,11 @@ if ($method === 'POST') {
         );
         $statement->execute([$email]);
         $row = $statement->fetch();
-        if (!$row || !(bool)$row['is_active'] || !password_verify($password, $row['password_hash'])) {
+        if (!$row || !password_verify($password, $row['password_hash'])) {
             respond(['error' => 'Email atau password tidak valid.'], 401);
+        }
+        if (!(bool)$row['is_active']) {
+            respond(['error' => 'Akun ini dinonaktifkan. Hubungi administrator untuk mengaktifkannya.'], 403);
         }
         respond(startUserSession(publicUser($row)));
     } catch (PDOException $error) {
