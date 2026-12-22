@@ -19,7 +19,7 @@ if (sellerReady && sellerShop) {
         image.src = form.elements.image.value;
     });
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         error.textContent = "";
         if (!form.reportValidity()) return;
@@ -45,27 +45,27 @@ if (sellerReady && sellerShop) {
             description: String(data.get("description")).trim(),
             image: photoURL.href
         };
-        const sellers = Store.get("sellers", DATA.sellers);
+        const sellers = [...Store.get("sellers", DATA.sellers)];
         const sellerIndex = sellers.findIndex(item => item.id === sellerShop.id && item.ownerUserId === currentUser.id);
         if (sellerIndex < 0) {
             error.textContent = "Profil toko tidak ditemukan.";
             return;
         }
         sellers[sellerIndex] = updatedSeller;
-        Store.set("sellers", sellers);
-
-        const users = Store.get("users", DATA.users);
+        const users = [...Store.get("users", DATA.users)];
         const userIndex = users.findIndex(item => item.id === currentUser.id);
-        if (userIndex >= 0) {
-            users[userIndex] = {
-                ...users[userIndex],
-                name: updatedSeller.ownerName,
-                phone: updatedSeller.phone,
-                profileImage: updatedSeller.image
-            };
-            Store.set("users", users);
-            Store.set("currentUser", { ...currentUser, name: updatedSeller.ownerName, phone: updatedSeller.phone, profileImage: updatedSeller.image });
+        if (userIndex < 0) {
+            error.textContent = "Profil pengguna tidak ditemukan.";
+            return;
         }
+        const changes = { name: updatedSeller.ownerName, phone: updatedSeller.phone, profileImage: updatedSeller.image };
+        users[userIndex] = { ...users[userIndex], ...changes };
+        if (!await Store.set("sellers", sellers, [updatedSeller])) return;
+        if (!await Store.set("users", users, [users[userIndex]])) {
+            error.textContent = "Profil toko tersimpan, tetapi profil pengguna belum diperbarui. Coba simpan kembali.";
+            return;
+        }
+        Store.cache("currentUser", { ...currentUser, ...changes });
         toast("Profil toko berhasil diperbarui");
         setTimeout(() => location.reload(), 400);
     });

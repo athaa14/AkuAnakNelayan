@@ -21,7 +21,7 @@
         <form id="settingsForm" class="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <h2 class="font-heading text-lg font-extrabold text-slate-900">Simulasi transaksi</h2>
             <div class="mt-4 grid gap-4">
-                <label class="text-xs font-bold text-slate-600">Biaya pengiriman per toko (Rp)<input name="shippingCostPerStore" type="number" min="1" step="500" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800"></label>
+                <label class="text-xs font-bold text-slate-600">Biaya pengiriman per toko (Rp)<input name="shippingCostPerStore" type="number" min="500" step="500" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal text-slate-800"></label>
                 <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 text-sm"><input name="requireVerification" type="checkbox" class="mt-0.5 h-4 w-4 accent-teal-700"><span><strong class="block text-slate-900">Sembunyikan produk toko belum terverifikasi</strong><span class="mt-1 block text-xs text-slate-500">Jika aktif, produk dari toko yang belum diverifikasi tidak tampil di katalog pembeli.</span></span></label>
             </div>
             <div class="mt-6 flex flex-wrap items-center justify-between gap-3"><p class="text-xs text-slate-500">Pengaturan disimpan ke MySQL.</p><button class="rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-teal-800" type="submit">Simpan pengaturan</button></div>
@@ -32,7 +32,7 @@
             <button id="resetData" class="mt-4 rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-bold text-slate-500" disabled>Reset data tidak tersedia</button>
         </section>
     </main>
-    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/storage.js"></script><script src="../assets/js/auth.js"></script>
-    <script src="../assets/js/shared.js"></script><script src="../assets/js/admin-common.js"></script><script src="../assets/js/admin-settings.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/auth.js"></script><script src="../assets/js/shared.js"></script>
+    <script src="../assets/js/storage.js" data-scripts="admin-common.js admin-settings.js"></script>
 </body>
 </html>

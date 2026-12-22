@@ -14,20 +14,20 @@ if (sellerReady && sellerShop) {
         return Store.get("orders", []).some(order => (order.products || []).some(item => Number(item.productId) === Number(productId)));
     }
 
-    function quickRestock(productId) {
-        const products = Store.get("products", DATA.products);
+    async function quickRestock(productId) {
+        const products = Store.draft("products");
         const product = products.find(item => item.id === Number(productId) && item.sellerId === sellerShop.id);
         if (!product) return toast("Produk tidak ditemukan", "alert-circle");
         product.stock = Number(product.stock || 0) + 1;
         product.isAvailable = product.stock > 0;
         product.updatedAt = new Date().toISOString();
-        Store.set("products", products);
+        if (!await Store.set("products", products, [product])) return;
         toast(`Stok ${escapeHTML(product.name)} ditambah 1 ${escapeHTML(product.stockUnit)}`);
         renderProducts();
     }
 
-    function deleteProduct(productId) {
-        const products = Store.get("products", DATA.products);
+    async function deleteProduct(productId) {
+        const products = Store.draft("products");
         const product = products.find(item => item.id === Number(productId) && item.sellerId === sellerShop.id);
         if (!product) return toast("Produk tidak ditemukan", "alert-circle");
         if (productHasOrders(product.id)) {
@@ -35,7 +35,7 @@ if (sellerReady && sellerShop) {
             return;
         }
         if (!window.confirm(`Hapus produk "${product.name}" dari toko Anda?`)) return;
-        Store.set("products", products.filter(item => item.id !== Number(productId)));
+        if (!await Store.set("products", products.filter(item => item.id !== Number(productId)), { deleteId: product.id })) return;
         toast("Produk berhasil dihapus");
         renderProducts();
     }
@@ -79,13 +79,13 @@ if (sellerReady && sellerShop) {
         });
     }
 
-    function togglePublication(productId) {
-        const products = Store.get("products", DATA.products);
+    async function togglePublication(productId) {
+        const products = Store.draft("products");
         const product = products.find(item => item.id === productId && item.sellerId === sellerShop.id);
         if (!product) return toast("Produk tidak ditemukan", "alert-circle");
         product.isPublished = product.isPublished === false;
         product.updatedAt = new Date().toISOString();
-        Store.set("products", products);
+        if (!await Store.set("products", products, [product])) return;
         toast(product.isPublished ? "Produk ditampilkan di marketplace" : "Produk disembunyikan dari marketplace");
         renderProducts();
     }

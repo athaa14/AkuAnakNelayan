@@ -126,11 +126,11 @@ if (sellerReady && sellerShop) {
                     isPublished: form.elements.isPublished.checked,
                     updatedAt: new Date().toISOString()
                 };
-                const currentProducts = Store.get("products", DATA.products);
+                const currentProducts = [...Store.get("products", DATA.products)];
                 const index = currentProducts.findIndex(item => item.id === nextProduct.id);
                 if (index >= 0) currentProducts[index] = nextProduct;
                 else currentProducts.push(nextProduct);
-                const saved = await Store.set("products", currentProducts);
+                const saved = await Store.set("products", currentProducts, [nextProduct]);
                 if (saved === false) throw new Error("Produk belum tersimpan. Periksa koneksi MySQL lalu coba lagi.");
                 toast(original ? "Produk berhasil diperbarui" : "Produk berhasil ditambahkan");
                 setTimeout(() => location.href = `seller-product-detail.html?id=${nextProduct.id}`, 350);

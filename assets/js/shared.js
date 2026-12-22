@@ -61,15 +61,49 @@ function cartItems() {
 }
 
 function cartCount() {
-    return cartItems().reduce((sum, item) => sum + item.quantity, 0);
+    return cartItems().length;
+}
+
+function maxPurchaseQty(product) {
+    return Math.min(10000, Math.floor((product?.stock || 0) * 10) / 10);
+}
+
+function validPurchaseQty(product, quantity) {
+    return Number.isInteger(quantity * 10) && quantity >= 0.1 && quantity <= maxPurchaseQty(product);
+}
+
+function productSubtotal(product, quantity) {
+    return Math.round(product.price * Math.round(quantity * 10) / 10);
+}
+
+// Queue the read as well as the write: rapid clicks must use the last confirmed list.
+let buyerMutationQueue = Promise.resolve();
+let pendingBuyerMutations = 0;
+
+function queueBuyerMutation(mutate) {
+    pendingBuyerMutations++;
+    const checkoutButton = document.querySelector("#checkoutBtn");
+    if (checkoutButton) checkoutButton.disabled = true;
+    buyerMutationQueue = buyerMutationQueue.then(mutate).catch(error => {
+        toast(escapeHTML(error.message || "Perubahan belum tersimpan."), "alert-circle");
+        return false;
+    }).finally(() => {
+        pendingBuyerMutations--;
+        if (checkoutButton && typeof renderCart === "function") renderCart();
+    });
+    return buyerMutationQueue;
 }
 
 function toggleWishlist(id) {
     if (!Auth.requireBuyer()) return;
+    return queueBuyerMutation(() => saveWishlistToggle(Number(id)));
+}
+
+async function saveWishlistToggle(id) {
     let ids = wishlistIds();
-    const exists = ids.includes(Number(id));
-    ids = exists ? ids.filter(itemId => itemId !== Number(id)) : [...ids, Number(id)];
-    Store.set("wishlist", ids);
+    const exists = ids.includes(id);
+    ids = exists ? ids.filter(itemId => itemId !== id) : [...ids, id];
+    if (!await Store.set("wishlist", ids)) return false;
     updateNavBadges();
     toast(exists ? "Dihapus dari favorit" : "Ditambahkan ke favorit");
     document.querySelectorAll(`[data-wishlist="${id}"]`).forEach(button => {
@@ -79,36 +113,54 @@ function toggleWishlist(id) {
         const label = button.querySelector("span");
         if (label) label.textContent = exists ? "Tambah ke Favorit" : "Hapus dari Favorit";
     });
-    if (location.pathname.endsWith("/wishlist.html")) renderWishlist();
+    if (typeof renderWishlist === "function") renderWishlist();
     if (window.lucide) lucide.createIcons();
+    return true;
 }
 
-function addToCart(productId, quantity = 1, redirect = false) {
+function addToCart(productId, quantity, redirect = false) {
     if (!Auth.requireBuyer()) return;
+    return queueBuyerMutation(() => saveCartAddition(productId, quantity, redirect));
+}
+
+async function saveCartAddition(productId, quantity, redirect) {
     const product = getProduct(productId);
-    if (!product || product.stock <= 0) return toast("Produk sudah habis", "alert-circle");
-    const cart = cartItems();
+    const max = maxPurchaseQty(product);
+    if (!max) return toast("Produk sudah habis", "alert-circle");
+    const cart = Store.draft("cart");
     const existing = cart.find(item => item.productId === Number(productId));
-    const nextQuantity = (existing?.quantity || 0) + Number(quantity);
-    if (nextQuantity > product.stock) return toast(`Maksimal ${product.stock} ${product.stockUnit}`, "alert-circle");
+    if (!existing && cart.length >= 100) return toast("Keranjang maksimal 100 produk", "alert-circle");
+    if (cart.some(item => !validPurchaseQty(getProduct(item.productId), item.quantity))) {
+        return toast("Stok berubah. Sesuaikan keranjang terlebih dahulu", "alert-circle");
+    }
+    const current = existing?.quantity || 0;
+    quantity ??= Math.min(1, (max * 10 - current * 10) / 10);
+    const nextQuantity = (current * 10 + quantity * 10) / 10;
+    if (!validPurchaseQty(product, quantity) || !validPurchaseQty(product, nextQuantity)) {
+        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit} di keranjang`, "alert-circle");
+    }
     if (existing) existing.quantity = nextQuantity;
     else cart.push({ productId: Number(productId), quantity: Number(quantity) });
-    Store.set("cart", cart);
+    if (!await Store.set("cart", cart)) return false;
     updateNavBadges();
     toast("Produk ditambahkan ke keranjang", "check-circle");
-    if (redirect) setTimeout(() => location.href = "../pembeli/cart.html", 350);
+    if (redirect) setTimeout(() => {
+        if (!pendingBuyerMutations) location.href = "../pembeli/cart.html";
+    }, 350);
+    return true;
 }
 
-function buyProductNow(productId) {
+function buyProductNow(productId, quantity) {
+    if (pendingBuyerMutations) return toast("Tunggu hingga perubahan tersimpan", "alert-circle");
     const product = getProduct(productId);
-    if (!product || product.stock <= 0) return toast("Produk sudah habis", "alert-circle");
+    const max = maxPurchaseQty(product);
+    if (!max) return toast("Produk sudah habis", "alert-circle");
+    quantity ??= Math.min(1, max);
+    if (!validPurchaseQty(product, quantity)) {
+        return toast(`Kelipatan 0,1 ${product.stockUnit}, maksimal ${max} ${product.stockUnit}`, "alert-circle");
+    }
     if (!Auth.requireBuyer()) return;
-    Store.set("cart", [
-        ...cartItems().filter(item => item.productId !== product.id),
-        { productId: product.id, quantity: 1 }
-    ]);
-    updateNavBadges();
-    location.href = "../pembeli/checkout.html";
+    location.href = `../pembeli/checkout.html?productId=${product.id}&quantity=${quantity}`;
 }
 
 const REPORT_REASONS = {
@@ -217,7 +269,7 @@ function renderReportModal(targetType, targetId, targetName) {
             });
             const result = await response.json();
             if (!response.ok) throw new Error(result.error || "Laporan tidak dapat dikirim.");
-            Store.refresh();
+            await Store.refresh();
             close();
             toast("Laporan terkirim ke admin. Terima kasih atas laporannya.");
         } catch (error) {
@@ -387,19 +439,19 @@ function renderAdminNavbar(active = "") {
                 <button id="adminSidebarToggle" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700 lg:hidden" aria-label="Buka menu admin" aria-expanded="false" aria-controls="adminSidebar">
                     ${icon("menu", 20)}
                 </button>
-                <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../admin/admin-dashboard.html">
-                    <span class="grid h-10 w-10 place-items-center rounded-xl bg-slate-900 text-white">${icon("waves", 23)}</span>
-                    <span class="font-heading text-base font-extrabold leading-tight">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
+                <a class="flex min-w-0 items-center gap-3 text-slate-900" href="../admin/admin-dashboard.html">
+                    <span class="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-900 text-white sm:grid">${icon("waves", 23)}</span>
+                    <span class="truncate font-heading text-sm font-extrabold leading-tight sm:text-base">AkuAnakNelayan<small class="mt-1 block font-sans text-[9px] font-bold tracking-[.16em] text-teal-700">AREA ADMIN</small></span>
                 </a>
-                <div class="ml-auto flex items-center gap-2">
-                    <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 sm:block">${escapeHTML(admin?.name || "Administrator")}</span>
-                    <a class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/index.html">Lihat marketplace</a>
+                <div class="ml-auto flex shrink-0 items-center gap-2">
+                    <span class="hidden max-w-48 truncate text-right text-xs font-semibold text-slate-600 md:block">${escapeHTML(admin?.name || "Administrator")}</span>
+                    <a class="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 sm:block" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="adminLogout">Keluar</button>
                 </div>
             </div>
         </header>
         <div id="adminShell" class="flex w-full flex-1">
-            <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-40 hidden w-72 border-r border-slate-200 bg-white px-4 pb-6 pt-24 shadow-xl lg:sticky lg:top-[73px] lg:block lg:h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:overflow-y-auto lg:px-4 lg:py-5 lg:shadow-none">
+            <aside id="adminSidebar" class="fixed bottom-0 left-0 top-[73px] z-40 hidden w-72 max-w-full overflow-y-auto overscroll-contain border-r border-slate-200 bg-white px-4 py-5 shadow-xl lg:sticky lg:bottom-auto lg:block lg:h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:shadow-none">
                 <div class="mb-4 flex items-center justify-between px-1 lg:hidden">
                     <p class="text-xs font-bold uppercase tracking-[.16em] text-slate-400">Navigasi admin</p>
                     <button id="adminSidebarClose" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-500" aria-label="Tutup menu">${icon("x", 18)}</button>
@@ -409,7 +461,10 @@ function renderAdminNavbar(active = "") {
                     <p class="mt-2 text-sm font-semibold text-slate-800">${escapeHTML(admin?.name || "Administrator")}</p>
                     <p class="mt-0.5 text-xs text-slate-500">Kelola marketplace</p>
                 </div>
-                <nav class="grid gap-1">${links}</nav>
+                <nav class="grid gap-1">
+                    <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-teal-700 sm:hidden" href="../pembeli/index.html">${icon("store", 18)} Lihat marketplace</a>
+                    ${links}
+                </nav>
             </aside>
             <div id="adminSidebarOverlay" class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
             <div id="adminMainSlot" class="min-w-0 flex-1 px-4 pb-8 sm:px-6 lg:px-8"></div>
@@ -499,7 +554,7 @@ function renderFooter() {
 function productCard(product) {
     const seller = getSeller(product.sellerId);
     const isWishlisted = wishlistIds().includes(product.id);
-    const soldOut = product.stock <= 0;
+    const soldOut = !maxPurchaseQty(product);
     // Product card buttons use inline onclick handlers for cart and wishlist actions.
     return `
         <article class="group overflow-hidden rounded-2xl border shadow-sm transition ${soldOut ? "border-slate-300 bg-slate-100" : "border-slate-200 bg-white hover:-translate-y-1 hover:shadow-lg"}">
@@ -511,7 +566,7 @@ function productCard(product) {
             <div class="p-4 ${soldOut ? "bg-slate-100" : "bg-white"}">
                 <div class="flex items-center justify-between gap-2 text-xs"><span class="font-bold ${soldOut ? "text-slate-500" : "text-teal-700"}">${escapeHTML(product.freshness)}</span><span class="text-slate-500">${formatDate(product.catchDate)}</span></div>
                 <a class="mt-2 block font-heading text-base font-bold ${soldOut ? "text-slate-500" : "text-slate-900 hover:text-teal-700"}" href="../pembeli/product-detail.html?id=${product.id}">${escapeHTML(product.name)}</a>
-                <div class="mt-2 text-lg font-extrabold ${soldOut ? "text-slate-500" : "text-slate-900"}">${formatRupiah(product.price)} <span class="text-xs font-medium text-slate-500">/kg</span></div>
+                <div class="mt-2 text-lg font-extrabold ${soldOut ? "text-slate-500" : "text-slate-900"}">${formatRupiah(product.price)} <span class="text-xs font-medium text-slate-500">/${escapeHTML(product.stockUnit)}</span></div>
                 <div class="mt-2 flex items-center gap-1 text-xs text-slate-500">${icon("map-pin", 13)} ${escapeHTML(seller.location)}</div>
                 <div class="mt-4 flex items-center gap-1 border-t border-slate-200 pt-3 text-xs font-bold ${soldOut ? "text-slate-500" : "text-amber-600"}">${icon("star", 14)} ${product.rating} <span class="ml-1 font-medium text-slate-500">${product.sold} terjual</span></div>
                 <div class="mt-3 grid grid-cols-2 gap-2">

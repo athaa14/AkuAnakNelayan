@@ -102,7 +102,6 @@ const Auth = {
             const result = await response.json();
             if (!response.ok) return { error: result.error || "Akun tidak dapat dibuat." };
             this.acceptSession(result);
-            Store.refresh();
             return { user: result.user };
         } catch (_) {
             return { error: "Server MySQL tidak dapat dihubungi. Periksa server PHP dan koneksi database." };

@@ -39,7 +39,7 @@
                     <label class="text-xs font-bold text-slate-600 sm:col-span-2">Nama produk<input name="name" required maxlength="80" class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"></label>
                     <label class="text-xs font-bold text-slate-600">Toko<select name="sellerId" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal"></select></label>
                     <label class="text-xs font-bold text-slate-600">Kategori<select name="category" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal"></select></label>
-                    <label class="text-xs font-bold text-slate-600">Harga (Rp)<input name="price" type="number" min="1" step="1" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"></label>
+                    <label class="text-xs font-bold text-slate-600">Harga per satuan stok (Rp)<input name="price" type="number" min="1" step="1" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"></label>
                     <label class="text-xs font-bold text-slate-600">Stok<input name="stock" type="number" min="0" step="0.1" required class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"></label>
                     <label class="text-xs font-bold text-slate-600">Satuan<select name="stockUnit" class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal"><option value="kg">kg</option><option value="ton">ton</option></select></label>
                     <label class="text-xs font-bold text-slate-600">Kesegaran<select name="freshness" class="mt-1 block min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal"><option>Sangat Segar</option><option>Segar</option><option>Perlu Segera Diolah</option></select></label>
@@ -56,7 +56,7 @@
             </form>
         </dialog>
     </main>
-    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/storage.js"></script><script src="../assets/js/auth.js"></script>
-    <script src="../assets/js/shared.js"></script><script src="../assets/js/admin-common.js"></script><script src="../assets/js/admin-products.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/data.js"></script><script src="../assets/js/auth.js"></script><script src="../assets/js/shared.js"></script>
+    <script src="../assets/js/storage.js" data-scripts="admin-common.js admin-products.js"></script>
 </body>
 </html>

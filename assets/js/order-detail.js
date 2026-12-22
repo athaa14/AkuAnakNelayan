@@ -4,7 +4,7 @@ if (Auth.requireBuyer()) {
 
     const id = new URLSearchParams(location.search).get("id");
     const orders = Store.get("orders", []);
-    const order = orders.find(item => item.id === id && item.userId === Auth.current().id);
+    let order = orders.find(item => item.id === id && item.userId === Auth.current().id);
     if (!order) {
         location.replace("orders.html");
     } else {
@@ -26,6 +26,10 @@ if (Auth.requireBuyer()) {
         document.querySelector("#orderSubtotal").textContent = formatRupiah(order.subtotal);
         document.querySelector("#orderShipping").textContent = formatRupiah(order.shippingCost);
         document.querySelector("#orderTotal").textContent = formatRupiah(order.total);
+        const buyer = Auth.current();
+        const recipient = `${order.recipientName || buyer.name || "-"} · ${order.recipientPhone || buyer.phone || "-"}`;
+        document.querySelector("#orderRecipient").textContent = recipient;
+        document.querySelector("#orderReceiptRecipient").textContent = recipient;
         document.querySelector("#orderAddress").textContent = order.shippingAddress;
         document.querySelector("#orderPayment").textContent = order.paymentMethod;
         const receipt = document.querySelector("#orderReceipt");
@@ -70,51 +74,44 @@ if (Auth.requireBuyer()) {
         if (window.lucide) lucide.createIcons();
     }
 
-    function cancelOrder() {
+    async function cancelOrder(event) {
         const canCancel = order.status === "Belum Dibayar" || (isCod && order.status === "Dikemas" && order.paymentStatus !== "Dibayar");
         if (!canCancel) return;
-        const now = new Date().toISOString();
-        order.status = "Dibatalkan";
-        order.paymentStatus = "Dibatalkan";
-        order.history.push({ status: "Pesanan dibatalkan", time: now });
+        const updated = {
+            ...order, status: "Dibatalkan", paymentStatus: "Dibatalkan",
+            history: [...order.history, { status: "Pesanan dibatalkan", time: new Date().toISOString() }]
+        };
         if (order.stockDeducted && !order.stockRestored) {
-            order.stockDeducted = false;
-            order.stockRestored = true;
+            updated.stockDeducted = false;
+            updated.stockRestored = true;
         }
-        save();
+        event.currentTarget.disabled = true;
+        if (await Store.saveOrder(updated)) {
+            order = updated;
+            toast("Pesanan dibatalkan");
+        }
         renderDetail();
-        toast("Pesanan dibatalkan");
     }
 
-    function save() {
-        const allOrders = Store.get("orders", []);
-        const index = allOrders.findIndex(item => item.id === order.id);
-        if (index >= 0) {
-            allOrders[index] = order;
-            if (order.checkoutId && order.paymentMethod !== "COD") {
-                const activeCheckoutOrders = allOrders.filter(item => item.checkoutId === order.checkoutId && item.status !== "Dibatalkan");
-                const checkoutTotal = activeCheckoutOrders.reduce((sum, item) => sum + Number(item.total || 0), 0);
-                activeCheckoutOrders.forEach(item => { item.checkoutTotal = checkoutTotal; });
-            }
-            Store.set("orders", allOrders);
-        }
-    }
-
-    document.querySelector("#submitReview").addEventListener("click", () => {
+    document.querySelector("#submitReview").addEventListener("click", async event => {
         const comment = document.querySelector("#reviewComment").value.trim();
         if (!comment) return toast("Komentar tidak boleh kosong", "alert-circle");
         const reviews = Store.get("reviews", DATA.reviews);
-        reviews.push({
-            id: Date.now(),
+        // The reviews primary key is INT UNSIGNED; millisecond timestamps overflow it.
+        const review = {
+            id: crypto.getRandomValues(new Uint32Array(1))[0] || 1,
             productId: order.products[0].productId,
             userName: Auth.current().name,
             rating: Number(document.querySelector("#reviewRating").value),
             comment,
             date: new Date().toISOString().slice(0, 10),
             image: null
-        });
-        Store.set("reviews", reviews);
-        toast("Ulasan berhasil dikirim");
+        };
+        const button = event.currentTarget;
+        button.disabled = true;
+        const saved = await Store.set("reviews", [...reviews, review], [review]);
+        button.disabled = false;
+        if (saved) toast("Ulasan berhasil dikirim");
     });
 
     renderDetail();

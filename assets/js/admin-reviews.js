@@ -38,14 +38,14 @@ if (adminReady) {
         if (window.lucide) lucide.createIcons();
     }
 
-    rows.addEventListener("click", event => {
+    rows.addEventListener("click", async event => {
         const toggleButton = event.target.closest(".toggleReview");
         if (toggleButton) {
-            const reviews = Store.get("reviews", DATA.reviews);
+            const reviews = Store.draft("reviews");
             const review = reviews.find(item => item.id === Number(toggleButton.dataset.id));
             if (!review) return;
             review.isHidden = review.isHidden !== true;
-            Store.set("reviews", reviews);
+            if (!await Store.set("reviews", reviews, { id: review.id, isHidden: review.isHidden })) return;
             toast(review.isHidden ? "Ulasan disembunyikan" : "Ulasan ditampilkan kembali");
             renderReviews();
             return;
@@ -53,7 +53,7 @@ if (adminReady) {
         const deleteButton = event.target.closest(".deleteReview");
         if (deleteButton && window.confirm("Hapus ulasan ini secara permanen?")) {
             const reviews = Store.get("reviews", DATA.reviews).filter(item => item.id !== Number(deleteButton.dataset.id));
-            Store.set("reviews", reviews);
+            if (!await Store.set("reviews", reviews, { id: Number(deleteButton.dataset.id), delete: true })) return;
             toast("Ulasan dihapus");
             renderReviews();
         }

@@ -90,9 +90,11 @@ if (adminReady) {
     async function loadProducts() {
         pageError.classList.add("hidden");
         try {
-            const result = await apiRequest(`../api/products.php?q=${encodeURIComponent(search.value.trim())}`);
+            const query = search.value.trim();
+            const result = await apiRequest(`../api/products.php?q=${encodeURIComponent(query)}`);
+            if (query !== search.value.trim()) return;
             products = result.products;
-            if (!search.value.trim()) Store.set("products", products);
+            if (!query) Store.cache("products", products);
             renderProducts();
         } catch (error) {
             showError(`${error.message} Pastikan MySQL dan server PHP sudah berjalan.`);

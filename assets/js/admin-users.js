@@ -67,8 +67,8 @@ if (adminReady) {
         }).join("");
     }
 
-    function applyRole(id, nextRole, select) {
-        const users = loadUsers();
+    async function applyRole(id, nextRole, select) {
+        const users = Store.draft("users");
         const user = users.find(item => String(item.id) === String(id));
         if (!user || user.role === nextRole) return;
         const previousRole = user.role;
@@ -89,7 +89,7 @@ if (adminReady) {
             if (shop) {
                 user.role = "seller";
                 user.sellerId = shop.id;
-                Store.set("users", users);
+                if (!await Store.set("users", users)) return renderUsers();
                 toast("Role penjual dipulihkan");
                 renderUsers();
                 return;
@@ -105,20 +105,20 @@ if (adminReady) {
         if (nextRole === "buyer") {
             user.role = "buyer";
             user.sellerId = null;
-            Store.set("users", users);
+            if (!await Store.set("users", users)) return renderUsers();
             toast("Role diubah menjadi buyer; data toko tetap tersimpan");
             renderUsers();
             return;
         }
 
         user.role = "admin";
-        Store.set("users", users);
+        if (!await Store.set("users", users)) return renderUsers();
         toast("Role diubah menjadi admin");
         renderUsers();
     }
 
-    function toggleStatus(id) {
-        const users = loadUsers();
+    async function toggleStatus(id) {
+        const users = Store.draft("users");
         const user = users.find(item => String(item.id) === String(id));
         if (!user || isSelf(user)) return;
         const willActivate = user.isActive === false;
@@ -127,7 +127,7 @@ if (adminReady) {
             return;
         }
         user.isActive = willActivate;
-        Store.set("users", users);
+        if (!await Store.set("users", users)) return renderUsers();
         toast(willActivate ? "Akun diaktifkan" : "Akun dinonaktifkan");
         renderUsers();
     }
@@ -149,13 +149,13 @@ if (adminReady) {
         if (button) toggleStatus(button.dataset.id);
     });
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!form.reportValidity() || pendingSellerId === null) return;
         const data = Object.fromEntries(new FormData(form));
-        const sellers = loadSellers();
+        const sellers = [...loadSellers()];
         const sellerId = Math.max(0, ...sellers.map(seller => Number(seller.id) || 0)) + 1;
-        const users = loadUsers();
+        const users = Store.draft("users");
         const user = users.find(item => String(item.id) === String(pendingSellerId));
         if (!user) {
             closeModal();
@@ -177,8 +177,13 @@ if (adminReady) {
         });
         user.role = "seller";
         user.sellerId = sellerId;
-        Store.set("sellers", sellers);
-        Store.set("users", users);
+        if (!await Store.set("sellers", sellers, [sellers.at(-1)])) return;
+        if (!await Store.set("users", users)) {
+            closeModal();
+            renderUsers();
+            toast("Toko dibuat, tetapi role belum berubah. Pilih Seller lagi untuk mencoba kembali.", "alert-circle");
+            return;
+        }
         closeModal();
         toast("Pengguna menjadi penjual dan profil toko dibuat");
         renderUsers();

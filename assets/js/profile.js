@@ -13,7 +13,7 @@ if (Auth.requireBuyer()) {
     form.elements.phone.value = current.phone;
     form.elements.address.value = current.address || "";
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         const data = new FormData(form);
         const updated = {
@@ -23,11 +23,12 @@ if (Auth.requireBuyer()) {
             phone: data.get("phone").trim(),
             address: data.get("address").trim()
         };
-        const users = Store.get("users", DATA.users);
+        const users = [...Store.get("users", DATA.users)];
         const index = users.findIndex(user => user.id === current.id);
-        if (index >= 0) users[index] = { ...users[index], ...updated };
-        Store.set("users", users);
-        Store.set("currentUser", updated);
+        if (index < 0) return toast("Profil tidak ditemukan", "alert-circle");
+        users[index] = { ...users[index], ...updated };
+        if (!await Store.set("users", users, [users[index]])) return;
+        Store.cache("currentUser", updated);
         toast("Profil berhasil diperbarui");
         setTimeout(() => location.reload(), 500);
     });

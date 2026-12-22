@@ -20,7 +20,7 @@ if (adminReady) {
     form.elements.heroDescription.value = content.heroDescription;
     form.elements.heroImage.value = content.heroImage;
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
         const data = new FormData(form);
@@ -36,7 +36,7 @@ if (adminReady) {
         Object.keys(DATA.siteContent.pages).forEach(key => {
             next.pages[key] = { title: String(data.get(`${key}Title`)).trim(), body: String(data.get(`${key}Body`)).trim() };
         });
-        Store.set("siteContent", next);
+        if (!await Store.set("siteContent", next)) return;
         toast("Konten berhasil disimpan");
     });
 }

@@ -39,12 +39,3 @@ function sellerOrderPaid(order) {
 function sellerCanAdvance(order) {
     return ["Dikemas", "Dikirim", "Dalam Perjalanan"].includes(order.status);
 }
-
-function saveSellerOrder(order, message = "Status pesanan diperbarui") {
-    const orders = Store.get("orders", []);
-    const index = orders.findIndex(item => item.id === order.id);
-    if (index < 0) return toast("Transaksi tidak ditemukan", "alert-circle");
-    orders[index] = order;
-    Store.set("orders", orders);
-    toast(message);
-}

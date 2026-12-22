@@ -10,12 +10,12 @@ if (adminReady) {
     form.elements.shippingCostPerStore.value = Number(settings.shippingCostPerStore) || 10000;
     form.elements.requireVerification.checked = settings.requireVerification === true;
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
         if (!form.reportValidity()) return;
         const cost = Number(form.elements.shippingCostPerStore.value);
-        if (!Number.isFinite(cost) || cost <= 0) return toast("Biaya pengiriman harus lebih dari nol", "alert-circle");
-        Store.set("siteSettings", { ...settings, shippingCostPerStore: cost, requireVerification: form.elements.requireVerification.checked });
+        const next = { ...settings, shippingCostPerStore: cost, requireVerification: form.elements.requireVerification.checked };
+        if (!await Store.set("siteSettings", next)) return;
         toast("Pengaturan disimpan");
     });
 

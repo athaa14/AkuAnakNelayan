@@ -65,6 +65,13 @@ try {
     }
 
     $items = $input['items'] ?? null;
+    $recipientName = $input['recipientName'] ?? $user['name'] ?? '';
+    $recipientPhone = $input['recipientPhone'] ?? $user['phone'] ?? '';
+    if (!is_string($recipientName) || !is_string($recipientPhone)
+        || !preg_match('/^.{1,120}$/uD', trim($recipientName))
+        || (isset($input['recipientPhone']) && !preg_match('/^[0-9+() -]{8,30}$/D', trim($recipientPhone)))) {
+        respond(['error' => 'Nama atau nomor telepon penerima tidak valid.'], 422);
+    }
     $address = trim((string)($input['shippingAddress'] ?? ''));
     $payment = (string)($input['paymentMethod'] ?? '');
     $note = trim((string)($input['note'] ?? ''));
@@ -80,12 +87,16 @@ try {
     $productQuery = $pdo->prepare(
         'SELECT id, name, seller_id, price, stock FROM products WHERE id = ? AND is_published = 1 FOR UPDATE'
     );
+    $seen = [];
     foreach ($items as $item) {
         $productId = filter_var($item['productId'] ?? null, FILTER_VALIDATE_INT);
         $quantity = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_FLOAT);
-        if (!$productId || $quantity === false || $quantity <= 0 || $quantity > 10000) {
-            respond(['error' => 'Jumlah produk checkout tidak valid.'], 422);
+        if (!$productId || is_bool($item['productId']) || isset($seen[$productId])
+            || $quantity === false || is_bool($item['quantity']) || $quantity < 0.1 || $quantity > 10000
+            || round($quantity, 1) !== $quantity) {
+            respond(['error' => 'Jumlah produk checkout harus kelipatan 0,1 dan produk tidak boleh berulang.'], 422);
         }
+        $seen[$productId] = true;
         $productQuery->execute([$productId]);
         $product = $productQuery->fetch();
         if (!$product || (float)$product['stock'] < $quantity) {
@@ -117,8 +128,8 @@ try {
     $insertOrder = $pdo->prepare(
         'INSERT INTO orders
          (id,user_id,seller_id,shipping_address,payment_method,note,subtotal,shipping_cost,total,status,stock_deducted,
-          checkout_id,checkout_total,receipt_code,payment_status,sold_counted,created_at)
-         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)'
+          checkout_id,checkout_total,receipt_code,payment_status,sold_counted,recipient_name,recipient_phone,created_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)'
     );
     $insertItem = $pdo->prepare(
         'INSERT INTO order_items (order_id,product_id,seller_id,product_name,price,quantity,subtotal) VALUES (?,?,?,?,?,?,?)'
@@ -135,6 +146,7 @@ try {
         $insertOrder->execute([
             $id, (string)$user['id'], $sellerId, $address, $payment, $note, $subtotal, $shippingPerStore,
             $total, $status, 1, $checkoutId, $checkoutTotal, $receiptCode, $paymentStatus, 0,
+            trim($recipientName), trim($recipientPhone),
         ]);
         foreach ($group as $item) {
             $insertItem->execute([
@@ -149,8 +161,10 @@ try {
         if ($payment === 'COD') $insertHistory->execute([$id, 'Pesanan dikemas']);
         $ids[] = $id;
     }
-    $clearCart = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
-    $clearCart->execute([(string)$user['id']]);
+    if (($input['buyNow'] ?? false) !== true) {
+        $clearCart = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
+        $clearCart->execute([(string)$user['id']]);
+    }
     $pdo->commit();
     respond(['created' => true, 'checkoutId' => $checkoutId, 'orderIds' => $ids, 'total' => $checkoutTotal], 201);
 } catch (Throwable $error) {
