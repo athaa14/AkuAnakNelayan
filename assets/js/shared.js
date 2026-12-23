@@ -509,10 +509,12 @@ function renderNavbar(active = "") {
 
 function renderSellerNavbar(active = "") {
     const seller = Auth.currentSeller();
-    const sellerUser = Auth.current() || {
-        name: seller?.ownerName || "Penjual",
+    const currentUser = Auth.current();
+    const sellerUser = {
+        ...(currentUser || {}),
+        name: currentUser?.name || seller?.ownerName || "Penjual",
         role: "seller",
-        profileImage: seller?.image || ""
+        profileImage: seller?.image || currentUser?.profileImage || ""
     };
     const navItems = [
         ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html", "layout-dashboard"],
