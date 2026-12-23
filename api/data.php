@@ -295,16 +295,19 @@ function saveProduct(PDO $pdo, array $product, array $user): void
             }
         }
     }
+    $todayWib = (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
     if ($name === '' || strlen($name) > 80 || $price === false || $price < 1 || $stock === false || $stock < 0
         || !in_array($stockUnit, ['kg', 'ton'], true)
         || !in_array($freshness, ['Sangat Segar', 'Segar', 'Perlu Segera Diolah'], true)
         || !$validDate || $validDate->format('Y-m-d') !== $date
         || ($dateErrors !== false && ($dateErrors['warning_count'] || $dateErrors['error_count']))
+        || $date > $todayWib
         || !$validTime || $validTime->format('H:i') !== $time
         || ($timeErrors !== false && ($timeErrors['warning_count'] || $timeErrors['error_count']))
         || $catchLocation === '' || strlen($catchLocation) > 120 || strlen($description) > 600
         || !isValidProductImageReference($image) || strlen($image) > 500 || !$validProofImages) {
-        respond(['error' => 'Data produk tidak valid.'], 422);
+        $message = $date > $todayWib ? 'Tanggal tangkapan tidak boleh lebih dari hari ini.' : 'Data produk tidak valid.';
+        respond(['error' => $message], 422);
     }
     $values = [
         $name, $category, $price, $stock, $stockUnit,

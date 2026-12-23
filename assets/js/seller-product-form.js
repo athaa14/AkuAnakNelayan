@@ -26,6 +26,8 @@ if (sellerReady && sellerShop) {
         error.textContent = "Produk tidak ditemukan atau bukan milik toko Anda.";
         form.querySelectorAll("input,select,textarea,button").forEach(control => control.disabled = true);
     } else {
+        const todayWib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+        form.elements.catchDate.max = todayWib;
         form.elements.category.innerHTML = `<option value="">Pilih kategori</option>` + Store.get("categories", DATA.categories).map(category => `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`).join("");
         if (original) {
             document.querySelector("#productFormHeading").textContent = "Ubah produk";
@@ -44,8 +46,8 @@ if (sellerReady && sellerShop) {
             form.elements.description.value = original.description;
             form.elements.isPublished.checked = original.isPublished !== false;
         } else {
-            form.elements.catchDate.value = new Date().toISOString().slice(0, 10);
-            form.elements.catchTime.value = new Date().toTimeString().slice(0, 5);
+            form.elements.catchDate.value = todayWib;
+            form.elements.catchTime.value = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
             form.elements.catchLocation.value = sellerShop.location;
         }
 
@@ -83,9 +85,15 @@ if (sellerReady && sellerShop) {
             const data = new FormData(form);
             const price = Number(data.get("price"));
             const stock = Number(data.get("stock"));
+            const catchDate = String(data.get("catchDate") || "");
 
             if (!Number.isInteger(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) {
                 error.textContent = "Harga harus lebih dari nol dan stok tidak boleh negatif.";
+                return;
+            }
+            if (!catchDate || catchDate > todayWib) {
+                error.textContent = "Tanggal tangkapan tidak boleh lebih dari hari ini.";
+                form.elements.catchDate.focus();
                 return;
             }
             const submitButton = form.querySelector('button[type="submit"]');
