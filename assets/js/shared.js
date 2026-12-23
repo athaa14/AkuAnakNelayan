@@ -460,7 +460,7 @@ function renderNavbar(active = "") {
         ["products", "Katalog", "../pembeli/products.html"]
     ] : isSeller ? [
         ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html"],
-        ["seller-products", "Produk Saya", "../seller/seller-products.html"],
+        ["seller-products", "Produk", "../seller/seller-products.html"],
         ["seller-orders", "Transaksi", "../seller/seller-orders.html"]
     ] : [
         ["home", "Beranda", "../pembeli/index.html"],
@@ -515,36 +515,113 @@ function renderSellerNavbar(active = "") {
         profileImage: seller?.image || ""
     };
     const navItems = [
-        ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html"],
-        ["seller-products", "Produk Saya", "../seller/seller-products.html"],
-        ["seller-orders", "Transaksi", "../seller/seller-orders.html"],
-        ["seller-reports", "Laporan", "../seller/seller-reports.html"],
-        ["seller-notifications", "Notifikasi", "../seller/seller-notifications.html"],
-        ["seller-profile", "Profil Toko", "../seller/seller-profile.html"]
+        ["seller-dashboard", "Dasbor", "../seller/seller-dashboard.html", "layout-dashboard"],
+        ["seller-products", "Produk", "../seller/seller-products.html", "package"],
+        ["seller-orders", "Transaksi", "../seller/seller-orders.html", "receipt-text"],
+        ["seller-reports", "Laporan", "../seller/seller-reports.html", "chart-column"],
+        ["seller-notifications", "Notifikasi", "../seller/seller-notifications.html", "bell"],
+        ["seller-profile", "Profil Toko", "../seller/seller-profile.html", "store"]
     ];
-    const links = navItems.map(([key, label, href]) => `
-        <a class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${key === active ? "bg-teal-50 text-teal-800" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}" href="${href}">${label}</a>
+    const links = navItems.map(([key, label, href, iconName]) => `
+        <a class="seller-nav-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${key === active ? "bg-teal-50 text-teal-800 ring-1 ring-teal-100" : "text-slate-600 hover:bg-slate-50 hover:text-teal-700"}" href="${href}">
+            ${icon(iconName, 18)}
+            <span>${label}</span>
+            ${key === "seller-notifications" ? `<span class="ml-auto hidden h-[18px] min-w-[18px] grid place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white" data-notification-count>0</span>` : ""}
+        </a>
     `).join("");
+
+    document.body.classList.add("seller-layout");
+
     document.body.insertAdjacentHTML("afterbegin", `
         <header class="sticky top-0 z-50 border-b border-slate-200 bg-white/95 backdrop-blur">
-            <div class="mx-auto flex min-h-[72px] max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-                <a class="flex shrink-0 items-center gap-3 text-slate-900" href="../seller/seller-dashboard.html">
-                    <img class="w-36" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
-                    <small class="rounded-md bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-800">Penjual</small>
+            <div class="flex min-h-[72px] w-full items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
+                <button id="sellerSidebarToggle" class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700 lg:hidden" aria-label="Buka menu penjual" aria-expanded="false" aria-controls="sellerSidebar">
+                    ${icon("menu", 20)}
+                </button>
+                <a class="flex min-w-0 items-center gap-3 text-slate-900" href="../seller/seller-dashboard.html">
+                    <img class="min-w-0 w-36" src="../assets/images/logo.png" width="860" height="278" alt="AkuAnakNelayan">
+                    <small class="hidden rounded-md bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-800 sm:block">Penjual</small>
                 </a>
-                <nav class="order-3 flex w-full gap-1 overflow-x-auto border-t border-slate-100 pt-2 md:order-2 md:ml-auto md:w-auto md:border-0 md:pt-0">${links}</nav>
-                <div class="ml-auto flex items-center gap-2 md:order-3">
+                <div class="ml-auto flex shrink-0 items-center gap-2">
                     ${userProfileChip(sellerUser, "../seller/seller-profile.html", `${sellerUser.name}${seller?.shopName ? ` — ${seller.shopName}` : ""}`)}
-                    <a class="relative grid h-10 w-10 place-items-center rounded-lg border border-slate-200 text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../seller/seller-notifications.html" title="Notifikasi laporan">
-                        ${icon("bell", 18)}<span class="absolute -right-1.5 -top-1.5 hidden h-[18px] min-w-[18px] grid place-items-center rounded-full border-2 border-white bg-rose-600 px-1 text-[10px] font-bold text-white" data-notification-count>0</span>
-                    </a>
-                    <a class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700" href="../pembeli/index.html">Lihat marketplace</a>
+                    <a class="hidden rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-teal-700 hover:text-teal-700 sm:block" href="../pembeli/index.html">Lihat marketplace</a>
                     <button class="rounded-lg px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900" id="sellerLogout">Keluar</button>
                 </div>
             </div>
         </header>
+        <div id="sellerShell" class="flex w-full flex-1">
+            <aside id="sellerSidebar" class="fixed bottom-0 left-0 top-[73px] z-40 hidden w-72 max-w-full overflow-y-auto overscroll-contain border-r border-slate-200 bg-white px-4 py-5 shadow-xl lg:sticky lg:bottom-auto lg:block lg:h-[calc(100vh-73px)] lg:w-64 lg:shrink-0 lg:shadow-none">
+                <div class="mb-4 flex items-center justify-between px-1 lg:hidden">
+                    <p class="text-xs font-bold uppercase tracking-[.16em] text-slate-400">Navigasi penjual</p>
+                    <button id="sellerSidebarClose" class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-500" aria-label="Tutup menu">${icon("x", 18)}</button>
+                </div>
+                <div class="mb-5 hidden px-2 lg:block">
+                    <p class="text-[11px] font-bold uppercase tracking-[.16em] text-slate-400">Menu penjual</p>
+                    <p class="mt-2 text-sm font-semibold text-slate-800">${escapeHTML(seller?.shopName || sellerUser.name || "Toko")}</p>
+                    <p class="mt-0.5 text-xs text-slate-500">Kelola toko Anda</p>
+                </div>
+                <nav class="grid gap-1">
+                    <a class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-teal-700 sm:hidden" href="../pembeli/index.html">${icon("store", 18)} Lihat marketplace</a>
+                    ${links}
+                </nav>
+            </aside>
+            <div id="sellerSidebarOverlay" class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
+            <div id="sellerMainSlot" class="min-w-0 flex-1 px-4 pb-8 sm:px-6 lg:px-8"></div>
+        </div>
     `);
-    // Logout button clears the active session through the shared auth helper.
+
+    const main = document.querySelector("main");
+    const slot = document.querySelector("#sellerMainSlot");
+    if (main && slot) {
+        main.className = main.className
+            .replace(/\bmx-auto\b/g, "")
+            .replace(/\bmax-w-[^\s]+/g, "")
+            .replace(/\bpx-4\b/g, "")
+            .replace(/\bsm:px-6\b/g, "")
+            .replace(/\blg:px-8\b/g, "")
+            .replace(/\s+/g, " ")
+            .trim();
+        main.classList.add("w-full", "min-w-0");
+        slot.appendChild(main);
+    }
+
+    const sidebar = document.querySelector("#sellerSidebar");
+    const overlay = document.querySelector("#sellerSidebarOverlay");
+    const toggle = document.querySelector("#sellerSidebarToggle");
+    const closeSidebar = () => {
+        sidebar?.classList.add("hidden");
+        overlay?.classList.add("hidden");
+        toggle?.setAttribute("aria-expanded", "false");
+        document.body.classList.remove("overflow-hidden");
+    };
+    const openSidebar = () => {
+        sidebar?.classList.remove("hidden");
+        overlay?.classList.remove("hidden");
+        toggle?.setAttribute("aria-expanded", "true");
+        document.body.classList.add("overflow-hidden");
+    };
+
+    toggle?.addEventListener("click", () => {
+        const isOpen = toggle.getAttribute("aria-expanded") === "true";
+        if (isOpen) closeSidebar();
+        else openSidebar();
+    });
+    document.querySelector("#sellerSidebarClose")?.addEventListener("click", closeSidebar);
+    overlay?.addEventListener("click", closeSidebar);
+    sidebar?.querySelectorAll("a").forEach(link => link.addEventListener("click", () => {
+        if (window.innerWidth < 1024) closeSidebar();
+    }));
+    window.addEventListener("resize", () => {
+        if (window.innerWidth >= 1024) {
+            overlay?.classList.add("hidden");
+            document.body.classList.remove("overflow-hidden");
+            toggle?.setAttribute("aria-expanded", "false");
+            sidebar?.classList.remove("hidden");
+        } else if (toggle?.getAttribute("aria-expanded") !== "true") {
+            sidebar?.classList.add("hidden");
+        }
+    });
+
     document.querySelector("#sellerLogout").addEventListener("click", () => Auth.logout());
     updateNavBadges();
     if (window.lucide) lucide.createIcons();
@@ -682,7 +759,7 @@ function renderAdminNavbar(active = "") {
 }
 
 function renderFooter() {
-    const adminLayout = document.body.classList.contains("admin-layout");
+    const adminLayout = document.body.classList.contains("admin-layout") || document.body.classList.contains("seller-layout");
     const footerHTML = `
         <footer class="mt-16 bg-slate-900 text-white ${adminLayout ? "w-full" : ""}">
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">

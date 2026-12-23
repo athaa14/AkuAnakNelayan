@@ -45,20 +45,25 @@ main header.bg-amber-50,
 }
 
 /* Let nested tracks shrink so wide tables and charts scroll inside their cards. */
-#adminMainSlot .grid > * {
+#adminMainSlot .grid > *,
+#sellerMainSlot .grid > * {
     min-width: 0;
 }
 
-#adminMainSlot :is(input, select, textarea, label, .overflow-x-auto) {
+#adminMainSlot :is(input, select, textarea, label, .overflow-x-auto),
+#sellerMainSlot :is(input, select, textarea, label, .overflow-x-auto) {
     max-width: 100%;
 }
 
 #adminMainSlot,
-#adminSidebar {
+#adminSidebar,
+#sellerMainSlot,
+#sellerSidebar {
     overflow-wrap: anywhere;
 }
 
-#adminMainSlot table {
+#adminMainSlot table,
+#sellerMainSlot table {
     overflow-wrap: normal;
 }
 
