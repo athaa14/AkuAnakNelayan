@@ -25,10 +25,11 @@ if (adminReady) {
         if (!form.reportValidity()) return;
         const data = new FormData(form);
         const image = String(data.get("heroImage")).trim();
+        const localImage = /^\.\.\/(?:assets\/images\/products|uploads\/products)\/[\w.-]+\.(?:png|jpe?g|webp)$/i.test(image);
         try {
-            if (!["http:", "https:"].includes(new URL(image).protocol)) throw new Error("protokol");
+            if (!localImage && !["http:", "https:"].includes(new URL(image).protocol)) throw new Error("protokol");
         } catch (_) {
-            error.textContent = "URL gambar hero harus menggunakan http atau https.";
+            error.textContent = "Gunakan URL HTTP/HTTPS atau lokasi gambar produk lokal yang valid.";
             return;
         }
         error.textContent = "";

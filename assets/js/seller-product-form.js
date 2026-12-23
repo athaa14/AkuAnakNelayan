@@ -44,8 +44,8 @@ if (sellerReady && sellerShop) {
             form.elements.description.value = original.description;
             form.elements.isPublished.checked = original.isPublished !== false;
         } else {
-            form.elements.catchDate.value = new Date().toISOString().slice(0, 10);
-            form.elements.catchTime.value = new Date().toTimeString().slice(0, 5);
+            form.elements.catchDate.value = jakartaDateTime().date;
+            form.elements.catchTime.value = jakartaDateTime().time;
             form.elements.catchLocation.value = sellerShop.location;
         }
 
@@ -105,7 +105,7 @@ if (sellerReady && sellerShop) {
 
                 const nextProduct = {
                     ...(original || {
-                        id: Math.max(0, ...products.map(item => Number(item.id) || 0)) + 1,
+                        id: 0,
                         sellerId: sellerShop.id,
                         rating: 0,
                         sold: 0
@@ -130,14 +130,18 @@ if (sellerReady && sellerShop) {
                 const index = currentProducts.findIndex(item => item.id === nextProduct.id);
                 if (index >= 0) currentProducts[index] = nextProduct;
                 else currentProducts.push(nextProduct);
-                const saved = await Store.set("products", currentProducts, [nextProduct]);
-                if (saved === false) throw new Error("Produk belum tersimpan. Periksa koneksi MySQL lalu coba lagi.");
+                const payload = original
+                    ? [{ ...nextProduct, expectedStock: original.stock }]
+                    : { create: nextProduct };
+                const saved = await Store.set("products", currentProducts, payload);
+                if (!saved) return;
+                form.dataset.saved = "true";
                 toast(original ? "Produk berhasil diperbarui" : "Produk berhasil ditambahkan");
                 setTimeout(() => location.href = `seller-product-detail.html?id=${nextProduct.id}`, 350);
             } catch (uploadError) {
                 error.textContent = uploadError.message || "Produk tidak dapat disimpan.";
             } finally {
-                submitButton.disabled = false;
+                if (!form.dataset.saved) submitButton.disabled = false;
                 submitButton.textContent = "Simpan produk";
             }
         });

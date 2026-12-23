@@ -50,20 +50,11 @@ if (adminReady) {
             categories[index] = name;
             if (previous === name) return;
             const products = Store.draft("products");
-            const affected = products.filter(product => product.category === previous);
-            if (affected.length) {
-                // Both names must exist until all products reference the new name.
-                if (!await Store.set("categories", [...categories, previous])) return renderCategories();
-                affected.forEach(product => { product.category = name; });
-                if (!await Store.set("products", products)) {
-                    error.textContent = "Kategori baru tersimpan, tetapi produk belum dipindahkan.";
-                    return renderCategories();
-                }
-            }
-            if (!await Store.set("categories", categories)) {
-                if (affected.length) error.textContent = "Produk sudah dipindahkan, tetapi kategori lama belum dihapus.";
-                return renderCategories();
-            }
+            if (!await Store.set("categories", categories, { rename: previous, name })) return renderCategories();
+            products.forEach(product => {
+                if (product.category === previous) product.category = name;
+            });
+            Store.cache("products", products);
             toast("Kategori diperbarui");
             renderCategories();
             return;

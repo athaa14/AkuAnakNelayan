@@ -1,3 +1,10 @@
+function jakartaDateTime(now = new Date()) {
+    return {
+        date: now.toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" }),
+        time: now.toLocaleTimeString("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" })
+    };
+}
+
 const formatRupiah = value => new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
