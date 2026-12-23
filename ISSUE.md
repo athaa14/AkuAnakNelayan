@@ -377,3 +377,174 @@ Untuk referensi lengkap, berikut temuan QA sebelumnya yang **sudah ditangani** d
 - Uji `curl` lokal: ulasan 422 (pesanan belum selesai / duplikat), 409 email duplikat, 422 nama/telepon/deskripsi toko tidak valid, 200 login email ber-spasi, 401 password salah.
 - Data live dipakai untuk membuktikan **B1** dan **B2** (query `orders` + `order_history` pada akun `andi@example.com`).
 - Perbaikan apa pun hendaknya tetap menjaga: MySQL sebagai satu-satunya sumber data persisten, tanpa LocalStorage fallback, tanpa teks "simulasi"/"demonstrasi", dan perubahan dibiarkan di working tree sampai ada perintah commit/push eksplisit.
+
+---
+
+## Temuan QA Role Penjual
+
+**Lingkup audit:** seluruh halaman & endpoint role **penjual** — `seller/seller-*.html`, `assets/js/seller-*.js`, `assets/js/seller-common.js`, serta alur `api/data.php` (products/sellers/users/orders snapshot & persist), `api/orders.php` (batasan role), `api/reports.php` (markRead/markAllRead), `api/upload-image.php`.
+**Metode:** penelaahan kode statis + verifikasi snapshot/API live sebagai seller (`karanglaut@example.com` / `1234`, `sellerId=2`) pada `http://localhost:8000`.
+**Status:** S1–S2 (High) diperbaiki; S3–S13 belum diperbaiki.
+
+### Ringkasan Temuan Penjual
+
+| ID | Severity | Fitur | Judul Singkat | Lokasi Utama |
+|---|---|---|---|---|
+| [x] **S1** | High | Detail transaksi | Riwayat status memakai `formatDateTime()` sehingga jam tampil | `assets/js/seller-order-detail.js:47` |
+| [x] **S2** | High | Dasbor | Header tabel transaksi terbaru ditambah kolom Pembeli (selaras 7 kolom) | `seller/seller-dashboard.html:37`, `assets/js/seller-dashboard.js:141-156` |
+| [ ] **S3** | Medium | Detail transaksi | Update status tanpa loading guard/handling gagal; tetap toast sukses saat save gagal | `assets/js/seller-order-detail.js:70-90` |
+| [ ] **S4** | Medium | Form produk | `response.json()` upload gambar tanpa guard JSON/HTTP → error mentah saat server balas non-JSON | `assets/js/seller-product-form.js:13-23` |
+| [ ] **S5** | Medium | Notifikasi | `response.json()` aksi notifikasi tanpa guard JSON → error mentah saat respons non-JSON | `assets/js/seller-notifications.js:1-12` |
+| [ ] **S6** | Medium | Profil toko | Simpan profil tanpa loading/disable, toast hilang saat reload, dan partial-save (toko tersimpan tapi user gagal) | `assets/js/seller-profile.js:30-73` |
+| [ ] **S7** | Medium | Produk / Dasbor / Laporan | Gambar produk tanpa placeholder+`onerror` fallback (`src` kosong/URL rusak jadi ikon rusak) | `assets/js/seller-products.js:57`, `assets/js/seller-dashboard.js:125`, `assets/js/seller-order-detail.js:44` |
+| [ ] **S8** | Medium | Form produk | ID produk baru dibuat dari `Math.max(...snapshot)` sisi klien (race/collision lintas sesi) | `assets/js/seller-product-form.js:109-117` |
+| [ ] **S9** | Medium | Ekspor CSV | Nama produk di-escape sebagai HTML (`escapeHTML`) sehingga CSV memuat `&amp;`/entitas HTML | `assets/js/seller-dashboard.js:100-115`, `assets/js/seller-reports.js:93-109` |
+| [ ] **S10** | Medium | Dasbor / Laporan | Nama file CSV memakai tanggal UTC (`toISOString`) — bisa salah hari sekitar 00.00–07.00 WIB | `assets/js/seller-dashboard.js:116-121`, `assets/js/seller-reports.js:111-116` |
+| [ ] **S11** | Medium | Akses toko suspend | Saat toko ditangguhkan aksi UI masih bisa dicoba; form/tombol tidak dinonaktifkan secara proaktif | `assets/js/seller-common.js:12-24`, `assets/js/seller-product-form.js`, `assets/js/seller-products.js`, `assets/js/seller-profile.js` |
+| [ ] **S12** | Low | Laporan | Markup/subtitle periode laporan kurang rapi (`#reportSubtitle` di header) dan nilai "Semua waktu" tampil sebagai label kosong di beberapa konteks | `seller/seller-reports.html:20-22`, `assets/js/seller-reports.js:67-78` |
+| [ ] **S13** | Low | Notifikasi | Tombol "Tandai dibaca" gagal hanya toast error generik; tidak ada guard JSON/401 redirect khusus | `assets/js/seller-notifications.js:55-77` |
+
+### Detail Temuan Penjual
+
+#### [x] S1 — Riwayat status transaksi kehilangan waktu `[High]` ✅ FIXED
+
+**Lokasi:** `assets/js/seller-order-detail.js:47`
+
+**Deskripsi:** Riwayat status dirender dengan `formatDate(event.time)` sehingga hanya menampilkan tanggal (tanpa jam/menit). Buyer (`assets/js/order-detail.js`) memakai `formatDateTime()` untuk timeline.
+
+**Dampak:** Penjual tidak bisa melihat jam perpindahan status; urutan event pada hari yang sama tampak ambigu dan tidak konsisten dengan halaman pembeli.
+
+**Saran perbaikan:** ganti ke `formatDateTime(event.time)`.
+
+**Implementasi (FIXED):** `seller-order-detail.js` sekarang merender waktu riwayat dengan `formatDateTime(event.time)`, konsisten dengan timeline pembeli.
+
+#### [x] S2 — Tabel "Transaksi terbaru" dasbor kolomnya tidak selaras `[High]` ✅ FIXED
+
+**Lokasi:** `assets/js/seller-dashboard.js:141-156`
+
+**Deskripsi:** Header tabel mendefinisikan 6 kolom (`Pesanan, Tanggal, Produk, Nilai toko, Status, aksi`), tetapi baris data menyisipkan kolom **Pembeli** (`buyer?.name`) sehingga total 7 sel. Akibatnya data bergeser (Pembeli masuk ke kolom Produk, dst.).
+
+**Dampak:** Informasi transaksi terbaru salah kolom/membingungkan di dasbor.
+
+**Saran perbaikan:** tambahkan header `Pembeli` setelah `Tanggal` (atau hapus sel buyer) agar jumlah header dan sel konsisten.
+
+**Implementasi (FIXED):** header `Pembeli` ditambahkan di `seller/seller-dashboard.html` (min-width tabel disesuaikan ke `860px`); jumlah header kini 7 dan selaras dengan 7 `<td>` + `colspan=7` pada state kosong.
+
+#### [ ] S3 — Update status pesanan tanpa loading/penanganan gagal yang jelas `[Medium]`
+
+**Lokasi:** `assets/js/seller-order-detail.js:70-90`
+
+**Deskripsi:** Tombol status hanya di-disable, teks tidak berubah ke "Menyimpan…/Mengalihkan…". Setelah `Store.saveOrder()` mengembalikan `false` (gagal simpan), kode tetap menampilkan toast sukses `"Status pesanan diperbarui"` bila hasil truthy saja tidak dicek dengan benar; saat gagal toast error berasal dari `Store.set` tapi UI tetap merender state lokal yang sudah diubah.
+
+**Dampak:** Penjual bisa melihat status berubah di UI padahal penyimpanan gagal / membingungkan saat jaringan lambat.
+
+**Saran perbaikan:** set label loading, hanya terapkan `order = updated` + toast sukses bila `saveOrder` sukses; saat gagal render ulang dari state store/server dan pulihkan tombol.
+
+#### [ ] S4 — Upload gambar produk tidak tahan respons non-JSON `[Medium]`
+
+**Lokasi:** `assets/js/seller-product-form.js:13-23`
+
+**Deskripsi:** `uploadProductImage()` langsung `await response.json()` tanpa `parseJsonResponse()`/try-catch. Saat PHP error/HTML 502/413 mengembalikan non-JSON, error yang tampil jadi pesan parse mentah.
+
+**Dampak:** Pesan error teknis membingungkan saat upload gagal.
+
+**Saran perbaikan:** gunakan `parseJsonResponse(response)` (shared helper) dan tampilkan pesan ramah.
+
+#### [ ] S5 — Aksi notifikasi penjual tidak tahan respons non-JSON `[Medium]`
+
+**Lokasi:** `assets/js/seller-notifications.js:1-12`
+
+**Deskripsi:** `postReportAction()` memanggil `response.json()` langsung lalu cek `response.ok`. Respons non-JSON (session expired HTML, 502) menghasilkan exception parse mentah.
+
+**Dampak:** Tombol tandai dibaca/gagal menampilkan error teknis; tidak konsisten dengan B6 buyer.
+
+**Saran perbaikan:** pakai `parseJsonResponse()` dan pertahankan pesan error server bila ada.
+
+#### [ ] S6 — Simpan profil toko: tanpa loading, toast hilang, risiko partial-save `[Medium]`
+
+**Lokasi:** `assets/js/seller-profile.js:30-73`
+
+**Deskripsi:** Submit tidak men-disable tombol/menampilkan loading. Setelah sukses memakai `toast(...)` lalu `setTimeout(() => location.reload(), 400)` sehingga toast hilang (pola lama B4). Simpan dilakukan dua langkah (`sellers` lalu `users`); bila langkah kedua gagal, seller sudah tersimpan dan UI menampilkan error — state parsial.
+
+**Dampak:** Double submit mungkin terjadi; user kehilangan feedback sukses; bisa ada ketidakkonsistenan profil toko vs profil user.
+
+**Saran perbaikan:** tambah loading/disable, gunakan `setFlash()` sebelum reload, dan pertimbangkan urutan/penanganan rollback pesan yang lebih jelas (atau endpoint atomik).
+
+#### [ ] S7 — Gambar seller tanpa fallback placeholder `[Medium]`
+
+**Lokasi:** `assets/js/seller-products.js:57`, `assets/js/seller-dashboard.js:125`, `assets/js/seller-order-detail.js:44`, `assets/js/seller-product-detail.js:10-33`
+
+**Deskripsi:** Halaman seller masih merender `<img src="...">` langsung tanpa `productImageSrc()`/`onerror="resetProductImage(this)"` (B16 baru diterapkan sisi pembeli).
+
+**Dampak:** Gambar kosong/rusak tampil ikon broken image pada dasbor/produk/detail order/detail produk.
+
+**Saran perbaikan:** gunakan helper placeholder yang sudah ada (`productImageSrc`, `resetProductImage`).
+
+#### [ ] S8 — ID produk baru ditentukan dari snapshot klien `[Medium]`
+
+**Lokasi:** `assets/js/seller-product-form.js:109-117`
+
+**Deskripsi:** Produk baru memakai `id: Math.max(0, ...products.map(item => Number(item.id) || 0)) + 1` dari data snapshot yang terlihat klien. Snapshot seller tidak mencakup produk unpublished milik seller lain; juga ada risiko race saat dua sesi menambah produk bersamaan.
+
+**Dampak:** Potensi tabrakan ID/ perilaku tidak terduga pada create bersamaan (meski server menolak konflik kepemilikan, UX tetap buruk).
+
+**Saran perbaikan:** biarkan server/DB menentukan ID untuk produk baru (endpoint create khusus) atau kirim tanpa ID klien.
+
+#### [ ] S9 — CSV ekspor memakai escaping HTML `[Medium]`
+
+**Lokasi:** `assets/js/seller-dashboard.js:100-115`, `assets/js/seller-reports.js:93-109`
+
+**Deskripsi:** Nama produk dimasukkan ke CSV dengan `escapeHTML(item.name)`, yang ditujukan untuk HTML. CSV akan berisi entitas seperti `&amp;` alih-alih `&`.
+
+**Dampak:** Data CSV korup untuk nama produk yang mengandung karakter HTML.
+
+**Saran perbaikan:** hapus `escapeHTML()` pada nilai CSV; cukup pertahankan escaping kutip ganda CSV (`"` -> `""`).
+
+#### [ ] S10 — Nama file CSV berbasis tanggal UTC `[Medium]`
+
+**Lokasi:** `assets/js/seller-dashboard.js:116-121`, `assets/js/seller-reports.js:111-116`
+
+**Deskripsi:** Nama file memakai `new Date().toISOString().slice(0,10)` (UTC). Pada 00.00–06.59 WIB tanggal mundur satu hari.
+
+**Dampak:** Nama file laporan bisa tertanggal kemarin untuk unduhan dini hari WIB.
+
+**Saran perbaikan:** format tanggal lokal WIB (`en-CA`, `Asia/Jakarta`) seperti perbaikan B12.
+
+#### [ ] S11 — UI toko ditangguhkan belum menonaktifkan aksi berisiko `[Medium]`
+
+**Lokasi:** `assets/js/seller-common.js:12-24`, `assets/js/seller-product-form.js`, `assets/js/seller-products.js`, `assets/js/seller-profile.js`
+
+**Deskripsi:** Banner suspend tampil, dan backend memang memblokir mutasi seller/produk (`assertSellerActive`). Namun tombol/form (tambah/ubah/hapus/restock/publish/profil) tetap aktif sehingga user baru mendapat error setelah submit.
+
+**Dampak:** UX membingungkan; user mengira bisa menyimpan lalu gagal.
+
+**Saran perbaikan:** saat `seller.isSuspended`, disable tombol mutasi dan tampilkan keterangan jelas; tetap pertahankan guard backend.
+
+#### [ ] S12 — Detail laporan periode/markup subtitle kurang rapi `[Low]`
+
+**Lokasi:** `seller/seller-reports.html:20-22`, `assets/js/seller-reports.js:67-78`
+
+**Deskripsi:** `#reportSubtitle` ditempatkan setelah blok aksi di dalam header dengan struktur yang agak tidak konsisten; saat opsi "Semua waktu" dipilih subtitle menampilkan "Seluruh transaksi..." (OK) tapi label/value select perlu dipastikan konsisten dengan `rangeSelect.value` (`"all"`).
+
+**Dampak:** Minor UX/kerapian tampilan.
+
+**Saran perbaikan:** rapikan posisi subtitle dan pastikan teks periode konsisten untuk semua opsi.
+
+#### [ ] S13 — Error handling notifikasi seller kurang spesifik `[Low]`
+
+**Lokasi:** `assets/js/seller-notifications.js:55-77`
+
+**Deskripsi:** Error fetch/JSON/non-auth ditampilkan sebagai toast generik dari `error.message`; tidak ada redirect 401 ke login seperti halaman lain.
+
+**Dampak:** Saat sesi habis, penjual melihat error generik alih-alih diarahkan login.
+
+**Saran perbaikan:** tangani 401 dengan flash+redirect; gunakan `parseJsonResponse()`.
+
+### Catatan Verifikasi Penjual
+
+- Snapshot live seller (`karanglaut@example.com`, sellerId=2): semua halaman `seller-*.html` mengembalikan JSON valid (`keys=14`), `currentUser.role=seller`, `sellerNotifications`/`reports` tersedia.
+- `seller-dashboard.html` snapshot pertama pada uji curl menunjukkan body JSON valid; pengecekan manual field tetap menunjukkan `currentUser` ada (anomali tampilan skrip ringkas awal, bukan respon rusak).
+- Ditemukan mismatch kolom dasbor secara statis: 6 `<th>` vs 7 `<td>` pada baris transaksi terbaru. **(S2 diperbaiki)**
+- Ditemukan pemakaian `formatDate(event.time)` pada riwayat order seller (seharusnya `formatDateTime`). **(S1 diperbaiki)**
+- Verifikasi perbaikan S1/S2: `node --check` lolos untuk `seller-order-detail.js` & `seller-dashboard.js`; header tabel kini 7 kolom = 7 sel data (`Pesanan,Tanggal,Pembeli,Produk,Nilai toko,Status,aksi`) dan empty state `colspan=7`; riwayat seller memakai `formatDateTime(event.time)`.
+- Tidak ada commit/push untuk temuan ini; daftar ini hanya dokumentasi QA.

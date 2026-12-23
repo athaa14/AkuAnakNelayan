@@ -45,6 +45,16 @@ const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, character =>
 
 const icon = (name, size = 18) => `<i data-lucide="${name}" style="width:${size}px;height:${size}px"></i>`;
 
+async function parseJsonResponse(response) {
+    try {
+        return await response.json();
+    } catch (_) {
+        const error = new Error(`Respons server tidak valid (HTTP ${response.status}). Coba lagi.`);
+        error.status = response.status;
+        throw error;
+    }
+}
+
 const PRODUCT_IMAGE_PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
     '<rect width="200" height="200" fill="#e2e8f0"/>' +
@@ -56,16 +66,6 @@ function resetProductImage(element) {
     if (!element) return;
     element.onerror = null;
     element.src = PRODUCT_IMAGE_PLACEHOLDER;
-}
-
-async function parseJsonResponse(response) {
-    try {
-        return await response.json();
-    } catch (_) {
-        const error = new Error(`Respons server tidak valid (HTTP ${response.status}). Coba lagi.`);
-        error.status = response.status;
-        throw error;
-    }
 }
 
 function getSeller(id) {

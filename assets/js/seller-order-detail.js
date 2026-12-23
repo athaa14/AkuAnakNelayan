@@ -44,7 +44,7 @@ if (sellerReady && sellerShop) {
                 return `<div class="flex items-center gap-3 py-3 first:pt-0"><img class="h-14 w-14 rounded-lg object-cover" src="${escapeHTML(product?.image || "")}" alt=""><div class="min-w-0 flex-1"><strong class="block text-sm text-slate-900">${escapeHTML(item.name)}</strong><span class="text-xs text-slate-500">${Number(item.quantity)} × ${formatRupiah(item.price)}</span></div><strong class="shrink-0 text-sm text-slate-900">${formatRupiah(item.subtotal || item.price * item.quantity)}</strong></div>`;
             }).join("");
             document.querySelector("#sellerOrderHistory").innerHTML = (order.history || []).map(event => `
-                <li class="flex gap-3"><span class="mt-1 h-3 w-3 shrink-0 rounded-full bg-teal-700"></span><div><strong class="block text-sm text-slate-800">${escapeHTML(historyLabels[event.status] || event.status)}</strong><time class="mt-1 block text-xs text-slate-500">${formatDate(event.time)}</time></div></li>
+                <li class="flex gap-3"><span class="mt-1 h-3 w-3 shrink-0 rounded-full bg-teal-700"></span><div><strong class="block text-sm text-slate-800">${escapeHTML(historyLabels[event.status] || event.status)}</strong><time class="mt-1 block text-xs text-slate-500">${formatDateTime(event.time)}</time></div></li>
             `).join("") || `<li class="text-sm text-slate-500">Riwayat status belum tersedia.</li>`;
 
             const actions = document.querySelector("#sellerOrderActions");
