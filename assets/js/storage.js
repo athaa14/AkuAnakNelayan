@@ -88,6 +88,7 @@ const Store = {
                 error.status = response.status;
                 throw error;
             }
+            if (key === "products" && payload.create) payload.create.id = result.productId;
             this.cache(key, value);
             return true;
         }).catch(error => {

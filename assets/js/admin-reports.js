@@ -61,7 +61,7 @@ if (adminReady) {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `laporan-penjualan-${new Date().toISOString().slice(0, 10)}.csv`;
+        link.download = `laporan-penjualan-${jakartaDateTime().date}.csv`;
         link.click();
         URL.revokeObjectURL(url);
         toast("Laporan CSV diunduh");

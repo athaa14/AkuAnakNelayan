@@ -105,19 +105,27 @@ try {
         if ($id === false || $id < 1) {
             respond(['error' => 'ID produk tidak valid.'], 400);
         }
-        $values = productValues(requestJson(), $pdo);
+        $input = requestJson();
+        $values = productValues($input, $pdo);
         $values[] = $id;
+        $expected = $input['expectedStock'] ?? null;
+        if (!is_numeric($expected)) respond(['error' => 'Muat ulang stok produk.'], 422);
+        $values[] = $expected;
         $statement = $pdo->prepare(
             'UPDATE products SET name = ?, category = ?, price = ?, stock = ?, stock_unit = ?, freshness = ?,
                 catch_date = ?, catch_time = ?, catch_location = ?, description = ?, image = ?, seller_id = ?,
-                is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?'
+                is_published = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND stock = ?'
         );
         $statement->execute($values);
         if ($statement->rowCount() === 0) {
-            $exists = $pdo->prepare('SELECT id FROM products WHERE id = ?');
+            $exists = $pdo->prepare('SELECT stock FROM products WHERE id = ?');
             $exists->execute([$id]);
-            if (!$exists->fetch()) {
+            $current = $exists->fetch();
+            if (!$current) {
                 respond(['error' => 'Produk tidak ditemukan.'], 404);
+            }
+            if ((float)$current['stock'] !== (float)$expected) {
+                respond(['error' => 'Stok berubah. Muat ulang halaman sebelum mengedit produk.'], 409);
             }
         }
         respond(['updated' => true]);

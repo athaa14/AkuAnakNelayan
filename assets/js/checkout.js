@@ -68,6 +68,7 @@ if (Auth.requireBuyer()) {
                         headers: { "Content-Type": "application/json", "X-CSRF-Token": Store.csrfToken },
                         body: JSON.stringify({
                             buyNow,
+                            expectedTotal: subtotal + shippingCost,
                             items: cart.map(item => ({ productId: item.productId, quantity: item.quantity })),
                             recipientName: String(data.get("name")).trim(),
                             recipientPhone: String(data.get("phone")).trim(),

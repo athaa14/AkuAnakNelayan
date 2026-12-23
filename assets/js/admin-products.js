@@ -104,6 +104,7 @@ if (adminReady) {
     function openProductForm(product = null) {
         form.reset();
         formError.textContent = "";
+        form.dataset.expectedStock = product?.stock ?? "";
         form.dataset.currentImage = product?.image || "";
         form.elements.image.required = !product;
         imagePreview.removeAttribute("src");
@@ -111,8 +112,8 @@ if (adminReady) {
         if (previewObjectURL) URL.revokeObjectURL(previewObjectURL);
         previewObjectURL = "";
         document.querySelector("#productDialogTitle").textContent = product ? "Ubah produk" : "Tambah produk";
-        form.elements.catchDate.value = product?.catchDate || new Date().toISOString().slice(0, 10);
-        form.elements.catchTime.value = product?.catchTime || new Date().toTimeString().slice(0, 5);
+        form.elements.catchDate.value = product?.catchDate || jakartaDateTime().date;
+        form.elements.catchTime.value = product?.catchTime || jakartaDateTime().time;
         if (product) {
             ["name", "sellerId", "category", "price", "stock", "stockUnit", "freshness", "catchLocation", "description"].forEach(name => {
                 form.elements[name].value = product[name] ?? "";
@@ -177,6 +178,7 @@ if (adminReady) {
             if (!image) throw new Error("Pilih foto produk.");
 
             const payload = productPayload(image);
+            if (id) payload.expectedStock = Number(form.dataset.expectedStock);
             if (!Number.isInteger(payload.price) || payload.price <= 0 || !Number.isFinite(payload.stock) || payload.stock < 0) {
                 formError.textContent = "Harga harus lebih dari nol dan stok tidak boleh negatif.";
                 return;
@@ -207,10 +209,11 @@ if (adminReady) {
                 return;
             }
             if (button.classList.contains("togglePublish")) {
-                await apiRequest(`../api/products.php?id=${encodeURIComponent(product.id)}`, {
-                    method: "PUT",
-                    body: JSON.stringify({ ...product, isPublished: product.isPublished === false })
-                });
+                const catalog = Store.draft("products");
+                const isPublished = product.isPublished === false;
+                const cached = catalog.find(item => item.id === product.id);
+                if (cached) cached.isPublished = isPublished;
+                if (!await Store.set("products", catalog, { publishId: product.id, isPublished })) return;
                 toast("Status publikasi diperbarui");
             } else if (button.classList.contains("deleteProduct") && window.confirm("Hapus produk ini secara permanen?")) {
                 await apiRequest(`../api/products.php?id=${encodeURIComponent(product.id)}`, { method: "DELETE" });
