@@ -20,7 +20,7 @@ if (adminReady) {
             ["Stok", `${product.stock} ${product.stockUnit}`],
             ["Publikasi", product.isPublished !== false ? "Tayang" : "Disembunyikan"],
             ["Kesegaran", product.freshness],
-            ["Waktu tangkapan", `${formatDate(product.catchDate)} · ${product.catchTime || "-"}`],
+            ["Tanggal tangkapan", formatDate(product.catchDate)],
             ["Lokasi", product.location],
             ["Deskripsi", product.description]
         ];

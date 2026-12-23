@@ -26,7 +26,7 @@ if (sellerReady && sellerShop) {
         error.textContent = "Produk tidak ditemukan atau bukan milik toko Anda.";
         form.querySelectorAll("input,select,textarea,button").forEach(control => control.disabled = true);
     } else {
-        const todayWib = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+        const todayWib = jakartaDateTime().date;
         form.elements.catchDate.max = todayWib;
         form.elements.category.innerHTML = `<option value="">Pilih kategori</option>` + Store.get("categories", DATA.categories).map(category => `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`).join("");
         if (original) {
@@ -38,7 +38,6 @@ if (sellerReady && sellerShop) {
             form.elements.stockUnit.value = original.stockUnit || "kg";
             form.elements.freshness.value = original.freshness;
             form.elements.catchDate.value = original.catchDate;
-            form.elements.catchTime.value = original.catchTime;
             form.elements.catchLocation.value = original.catchLocation;
             form.elements.image.required = false;
             imagePreview.src = original.image;
@@ -46,8 +45,8 @@ if (sellerReady && sellerShop) {
             form.elements.description.value = original.description;
             form.elements.isPublished.checked = original.isPublished !== false;
         } else {
-            form.elements.catchDate.value = todayWib;
-            form.elements.catchTime.value = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
+            const nowWib = jakartaDateTime();
+            form.elements.catchDate.value = nowWib.date;
             form.elements.catchLocation.value = sellerShop.location;
         }
 
@@ -113,7 +112,7 @@ if (sellerReady && sellerShop) {
 
                 const nextProduct = {
                     ...(original || {
-                        id: Math.max(0, ...products.map(item => Number(item.id) || 0)) + 1,
+                        id: 0,
                         sellerId: sellerShop.id,
                         rating: 0,
                         sold: 0
@@ -125,7 +124,7 @@ if (sellerReady && sellerShop) {
                     stockUnit: String(data.get("stockUnit")) || "kg",
                     freshness: String(data.get("freshness")),
                     catchDate: String(data.get("catchDate")),
-                    catchTime: String(data.get("catchTime")),
+                    catchTime: jakartaDateTime().time,
                     catchLocation: String(data.get("catchLocation")).trim(),
                     description: String(data.get("description")).trim(),
                     image,
@@ -138,14 +137,18 @@ if (sellerReady && sellerShop) {
                 const index = currentProducts.findIndex(item => item.id === nextProduct.id);
                 if (index >= 0) currentProducts[index] = nextProduct;
                 else currentProducts.push(nextProduct);
-                const saved = await Store.set("products", currentProducts, [nextProduct]);
-                if (saved === false) throw new Error("Produk belum tersimpan. Periksa koneksi MySQL lalu coba lagi.");
+                const payload = original
+                    ? [{ ...nextProduct, expectedStock: original.stock }]
+                    : { create: nextProduct };
+                const saved = await Store.set("products", currentProducts, payload);
+                if (!saved) return;
+                form.dataset.saved = "true";
                 toast(original ? "Produk berhasil diperbarui" : "Produk berhasil ditambahkan");
                 setTimeout(() => location.href = `seller-product-detail.html?id=${nextProduct.id}`, 350);
             } catch (uploadError) {
                 error.textContent = uploadError.message || "Produk tidak dapat disimpan.";
             } finally {
-                submitButton.disabled = false;
+                if (!form.dataset.saved) submitButton.disabled = false;
                 submitButton.textContent = "Simpan produk";
             }
         });

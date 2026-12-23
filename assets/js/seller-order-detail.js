@@ -23,7 +23,8 @@ if (sellerReady && sellerShop) {
             "Pesanan dikirim": "Pesanan dikirim",
             "Pesanan dalam perjalanan": "Pesanan dalam perjalanan",
             "Pesanan selesai": "Pesanan selesai",
-            "Pesanan dibatalkan": "Pesanan dibatalkan"
+            "Pesanan dibatalkan": "Pesanan dibatalkan",
+            "Dibatalkan": "Pesanan dibatalkan"
         };
 
         function renderDetail() {
@@ -64,13 +65,21 @@ if (sellerReady && sellerShop) {
             }).join("") : `<li class="text-sm text-slate-500">Riwayat status belum tersedia.</li>`;
 
             const actions = document.querySelector("#sellerOrderActions");
+            const canAdvance = sellerCanAdvance(order);
+            const canCancel = ["Dikemas", "Dikirim", "Dalam Perjalanan"].includes(order.status);
             if (order.status === "Belum Dibayar") {
                 actions.innerHTML = `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pesanan belum dibayar. Pesanan dapat diproses setelah pembayaran dikonfirmasi.</p>`;
-            } else if (sellerCanAdvance(order)) {
+            } else if (canAdvance || canCancel) {
                 const codNote = order.paymentMethod === "COD" && order.paymentStatus !== "Dibayar"
                     ? `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Tagihan COD dibayar pembeli kepada kurir saat pesanan diterima.</p>`
                     : "";
-                actions.innerHTML = `${codNote}<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`;
+                const advanceButton = canAdvance
+                    ? `<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`
+                    : "";
+                const cancelButton = canCancel
+                    ? `<button id="cancelSellerOrder" class="rounded-lg border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-50">Batalkan Pesanan</button>`
+                    : "";
+                actions.innerHTML = `${codNote}<div class="flex flex-wrap gap-3">${advanceButton}${cancelButton}</div>`;
             } else if (order.status === "Selesai") {
                 actions.innerHTML = `<p class="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Pesanan selesai.</p>`;
             } else {
@@ -78,6 +87,7 @@ if (sellerReady && sellerShop) {
             }
             // Click advances the generated action button by one order stage.
             document.querySelector("#advanceSellerOrder")?.addEventListener("click", advanceStatus);
+            document.querySelector("#cancelSellerOrder")?.addEventListener("click", cancelOrder);
             if (window.lucide) lucide.createIcons();
         }
 
@@ -98,6 +108,23 @@ if (sellerReady && sellerShop) {
             if (await Store.saveOrder(updated)) {
                 order = updated;
                 toast("Status pesanan diperbarui");
+            }
+            renderDetail();
+        }
+
+        async function cancelOrder(event) {
+            if (!["Dikemas", "Dikirim", "Dalam Perjalanan"].includes(order.status)) return;
+            if (!window.confirm("Batalkan pesanan ini? Status akan berubah menjadi Dibatalkan.")) return;
+            const updated = {
+                ...order,
+                status: "Dibatalkan",
+                paymentStatus: "Dibatalkan",
+                history: [...(order.history || []), { status: "Pesanan dibatalkan", time: new Date().toISOString() }]
+            };
+            event.currentTarget.disabled = true;
+            if (await Store.saveOrder(updated)) {
+                order = updated;
+                toast("Pesanan dibatalkan");
             }
             renderDetail();
         }

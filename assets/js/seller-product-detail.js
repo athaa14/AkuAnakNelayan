@@ -21,7 +21,6 @@ if (sellerReady && sellerShop) {
                                 ["Stok", `${Number(product.stock)} ${product.stockUnit}`],
                                 ["Kesegaran", product.freshness],
                                 ["Tanggal tangkapan", formatDate(product.catchDate)],
-                                ["Waktu tangkapan", `${product.catchTime} WIB`],
                                 ["Lokasi tangkapan", product.catchLocation],
                                 ["Terjual", `${product.sold || 0} kg`]
                             ].map(([label, value]) => `<div class="rounded-xl bg-slate-50 p-3"><span class="block text-xs text-slate-500">${escapeHTML(label)}</span><strong class="mt-1 block text-sm text-slate-900">${escapeHTML(value)}</strong></div>`).join("")}

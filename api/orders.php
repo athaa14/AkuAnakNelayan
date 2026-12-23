@@ -64,6 +64,7 @@ try {
         respond(['paid' => true, 'receiptCode' => $receipt, 'total' => $amount]);
     }
 
+    if ($action !== 'create') respond(['error' => 'Aksi pesanan tidak valid.'], 422);
     $items = $input['items'] ?? null;
     $recipientName = $input['recipientName'] ?? $user['name'] ?? '';
     $recipientPhone = $input['recipientPhone'] ?? $user['phone'] ?? '';
@@ -83,6 +84,13 @@ try {
     $setting->execute(['siteSettings']);
     $settings = json_decode((string)$setting->fetchColumn(), true) ?: [];
     $shippingPerStore = max(0, (int)($settings['shippingCostPerStore'] ?? 10000));
+    $buyNow = ($input['buyNow'] ?? false) === true;
+    if (!$buyNow) {
+        // Lock in the same order as cart updates, before locking products.
+        $cart = $pdo->prepare('SELECT product_id, quantity FROM cart_items WHERE user_id=? FOR UPDATE');
+        $cart->execute([(string)$user['id']]);
+        $cartItems = $cart->fetchAll(PDO::FETCH_KEY_PAIR);
+    }
     $groups = [];
     $productQuery = $pdo->prepare(
         'SELECT id, name, seller_id, price, stock FROM products WHERE id = ? AND is_published = 1 FOR UPDATE'
@@ -96,7 +104,7 @@ try {
             || round($quantity, 1) !== $quantity) {
             respond(['error' => 'Jumlah produk checkout harus kelipatan 0,1 dan produk tidak boleh berulang.'], 422);
         }
-        $seen[$productId] = true;
+        $seen[$productId] = $quantity;
         $productQuery->execute([$productId]);
         $product = $productQuery->fetch();
         if (!$product || (float)$product['stock'] < $quantity) {
@@ -110,10 +118,24 @@ try {
         ];
     }
 
-    $sellerStateQuery = $pdo->prepare('SELECT is_suspended, shop_name FROM sellers WHERE id = ?');
+    if (!$buyNow) {
+        foreach ($seen as $productId => $quantity) {
+            if ((float)($cartItems[$productId] ?? 0) !== $quantity) {
+                respond(['error' => 'Keranjang berubah. Muat ulang sebelum checkout.'], 409);
+            }
+        }
+        if (count($seen) !== count($cartItems)) {
+            respond(['error' => 'Keranjang berubah. Muat ulang sebelum checkout.'], 409);
+        }
+    }
+
+    $sellerStateQuery = $pdo->prepare('SELECT is_suspended, is_verified, shop_name FROM sellers WHERE id = ? LOCK IN SHARE MODE');
     foreach (array_keys($groups) as $groupId) {
         $sellerStateQuery->execute([(int)$groupId]);
         $sellerState = $sellerStateQuery->fetch();
+        if (($settings['requireVerification'] ?? false) === true && empty($sellerState['is_verified'])) {
+            respond(['error' => 'Toko belum terverifikasi. Periksa kembali keranjang.'], 409);
+        }
         if (!$sellerState || (bool)$sellerState['is_suspended']) {
             throw new RuntimeException('Toko "' . ($sellerState['shop_name'] ?? ''). '" sedang ditangguhkan dan tidak dapat menerima pesanan baru.');
         }
@@ -123,6 +145,9 @@ try {
     $checkoutTotal = 0;
     foreach ($groups as $group) {
         $checkoutTotal += array_sum(array_column($group, 'subtotal')) + $shippingPerStore;
+    }
+    if (isset($input['expectedTotal']) && $input['expectedTotal'] !== $checkoutTotal) {
+        respond(['error' => 'Harga atau ongkir berubah. Muat ulang untuk memeriksa total terbaru.'], 409);
     }
     $ids = [];
     $insertOrder = $pdo->prepare(
@@ -161,7 +186,7 @@ try {
         if ($payment === 'COD') $insertHistory->execute([$id, 'Pesanan dikemas']);
         $ids[] = $id;
     }
-    if (($input['buyNow'] ?? false) !== true) {
+    if (!$buyNow) {
         $clearCart = $pdo->prepare('DELETE FROM cart_items WHERE user_id = ?');
         $clearCart->execute([(string)$user['id']]);
     }

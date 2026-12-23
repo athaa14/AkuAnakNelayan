@@ -73,6 +73,12 @@ try {
         check($snapshot['currentUser']['role'] === $role, "login $role");
         if ($role === 'seller') $sellerId = (int)$snapshot['currentUser']['sellerId'];
     }
+    check(empty(api('guest')['currentUser']), 'guest catalog');
+    api('guest', 'orders', [], 401);
+    api('seller', 'orders', [], 403);
+    api('admin', 'orders', [], 403);
+    api('buyer', 'data', ['key' => 'categories', 'value' => ['QA']], 403);
+    api('seller', 'data', ['key' => 'siteSettings', 'value' => []], 403);
     $account = ['action' => 'register', 'name' => 'QA Buyer', 'email' => 'qa-buyer@example.com',
         'address' => 'Pangandaran', 'password' => $password, 'phone' => '+62 812-3456-7890'];
     foreach (['--------', '12+3456789', '1234567-', '1234567890123456'] as $invalid) {
@@ -83,10 +89,35 @@ try {
     api('newBuyer', 'data', ['key' => 'users', 'value' => [['phone' => '--------'] + $registered]], 422);
     api('seller', 'data', ['key' => 'sellers', 'value' => [['id' => $sellerId, 'phone' => '--------']]], 422);
     check(api('newBuyer')['currentUser']['phone'] === $account['phone'], 'invalid profile and shop phones rejected');
+    foreach ([false, true] as $active) {
+        api('admin', 'data', ['key' => 'users', 'value' => [['isActive' => $active] + $registered]]);
+        check(api('buyer')['currentUser']['role'] === 'buyer', 'admin changes only selected account');
+        if (!$active) api('newBuyer', 'data', null, 401);
+    }
+    api('newBuyer', 'session', ['email' => $account['email'], 'password' => $password]);
+    api('admin', 'data', ['key' => 'users', 'value' => [['id' => $registered['id'], 'role' => 'seller']]], 409);
+    api('admin', 'data', ['key' => 'users', 'value' => [['id' => $registered['id'], 'isActive' => true, 'name' => 'Stale']]]);
+    check(api('newBuyer')['currentUser']['name'] === $account['name'], 'account status preserves profile');
     $first = (int)$pdo->query("SELECT id FROM products WHERE seller_id=$sellerId AND stock>=3 LIMIT 1")->fetchColumn();
     $second = (int)$pdo->query("SELECT id FROM products WHERE seller_id<>$sellerId AND stock>=3 LIMIT 1")->fetchColumn();
     $inventory = static fn() => array_map('floatval', $pdo->query("SELECT stock,sold FROM products WHERE id=$first")->fetch(PDO::FETCH_NUM));
     [$stock, $sold] = $inventory();
+    $category = $pdo->query("SELECT category FROM products WHERE id=$first")->fetchColumn();
+    foreach ([[$category, 'QA Fish'], ['QA Fish', 'qa fish'], ['qa fish', $category]] as [$from, $to]) {
+        api('admin', 'data', ['key' => 'categories', 'value' => ['rename' => $from, 'name' => $to]]);
+        check($pdo->query("SELECT category FROM products WHERE id=$first")->fetchColumn() === $to
+            && $inventory() === [$stock, $sold], 'category rename preserves inventory');
+    }
+    $sample = array_values(array_filter(api('seller')['products'], static fn($p) => $p['id'] === $first))[0];
+    $create = ['key' => 'products', 'value' => ['create' => $sample]];
+    $copy = api('seller', 'data', $create)['productId'];
+    $other = api('seller', 'data', $create)['productId'];
+    check($copy !== $first && $copy !== $other, 'product IDs allocated by database');
+    api('seller', 'data', ['key' => 'products', 'value' => [['expectedStock' => $stock + 1] + $sample]], 409);
+    foreach ([$copy, $other] as $productId) {
+        api('seller', 'data', ['key' => 'products', 'value' => ['deleteId' => $productId]]);
+    }
+    check($inventory() === [$stock, $sold], 'stale product edit rejected');
     $items = [['productId' => $first, 'quantity' => 0.5], ['productId' => $second, 'quantity' => 1]];
     $form = ['paymentMethod' => 'Transfer Bank', 'shippingAddress' => 'Pangandaran QA',
         'recipientName' => 'Penerima QA', 'recipientPhone' => '08123456789', 'items' => $items];
@@ -95,6 +126,21 @@ try {
     $direct = ['buyNow' => true, 'items' => [$items[0]], 'paymentMethod' => 'COD'] + $form;
     api('buyer', 'orders', ['recipientPhone' => '--------'] + $direct, 422);
     check($inventory() === [$stock, $sold], 'invalid recipient phone does not reserve inventory');
+    $shopAccount = ['role' => 'seller', 'email' => 'qa-shop@example.com', 'shopName' => 'Toko QA',
+        'description' => 'Produk laut Pangandaran', 'location' => 'Pangandaran'] + $account;
+    $shop = api('newSeller', 'session', $shopAccount, 201)['user'];
+    check($shop['role'] === 'seller' && !empty($shop['sellerId']), 'seller registration creates shop');
+    api('newSeller', 'data', $create, 403);
+    $newProduct = ['sellerId' => $shop['sellerId']] + $sample;
+    $newId = api('newSeller', 'data', ['key' => 'products', 'value' => ['create' => $newProduct]])['productId'];
+    $settings = api('admin')['siteSettings'];
+    api('admin', 'data', ['key' => 'siteSettings', 'value' => ['requireVerification' => true] + $settings]);
+    api('buyer', 'orders', ['items' => [['productId' => $newId, 'quantity' => 1]]] + $direct, 409);
+    check((float)$pdo->query("SELECT stock FROM products WHERE id=$newId")->fetchColumn() === $stock,
+        'unverified shop blocked when verification required');
+    api('admin', 'data', ['key' => 'siteSettings', 'value' => $settings]);
+    api('buyer', 'orders', ['expectedTotal' => 1] + $direct, 409);
+    check($inventory() === [$stock, $sold], 'changed checkout total does not reserve stock');
     $cod = api('buyer', 'orders', $direct, 201)['orderIds'][0];
     $buyer = api('buyer');
     check(count($buyer['cart']) === 2 && $buyer['wishlist'] === [$first], 'direct checkout preserves cart and wishlist');
@@ -104,7 +150,11 @@ try {
         api('buyer', 'orders', ['items' => [['productId' => $first, 'quantity' => $quantity]]] + $form, $expected);
     }
     check($inventory() === [$stock, $sold], 'invalid stock and quantity rejected');
+    api('buyer', 'orders', ['action' => 'unknown'] + $form, 422);
+    api('buyer', 'orders', ['items' => [$items[0]]] + $form, 409);
+    check(count(api('buyer')['cart']) === 2 && $inventory() === [$stock, $sold], 'stale checkout preserves cart');
     $new = api('buyer', 'orders', $form, 201);
+    api('buyer', 'orders', $form, 409);
     $buyer = api('buyer');
     $orders = array_values(array_filter($buyer['orders'], static fn($o) => $o['checkoutId'] === $new['checkoutId']));
     check(count($orders) === 2 && !$buyer['cart'], 'multi-store checkout');
@@ -112,6 +162,15 @@ try {
         check($order['recipientName'] === $form['recipientName'] && $order['recipientPhone'] === $form['recipientPhone']
             && count($order['products']) === 1 && count($order['history']) === 1, 'recipient and grouped order details');
         if ($order['sellerId'] === $sellerId) $id = $order['id'];
+    }
+    changeStatus('newBuyer', $id, 'Dibatalkan', 404);
+    changeStatus('seller', $id, 'Dikirim', 409);
+    $restock = ['key' => 'products', 'value' => ['restockId' => $first, 'expectedStock' => $stock]];
+    api('seller', 'data', $restock, 409);
+    foreach (['seller' => false, 'admin' => true] as $actor => $published) {
+        api($actor, 'data', ['key' => 'products', 'value' => ['publishId' => $first, 'isPublished' => $published]]);
+        check(in_array($first, array_column(api('guest')['products'], 'id'), true) === $published
+            && $inventory() === [$stock - 0.5, $sold], 'publication preserves reserved stock');
     }
     $pay = ['action' => 'pay', 'checkoutId' => $new['checkoutId']];
     $paid = api('buyer', 'orders', $pay);
@@ -145,10 +204,14 @@ try {
     $action = ['action' => 'resolve', 'reportId' => $created['id'], 'status' => 'Selesai', 'adminNote' => 'QA'];
     api('admin', 'reports', ['adminAction' => 'Suspend Toko'] + $action);
     api('buyer', 'orders', $direct, 409);
+    api('buyer', 'data', ['key' => 'cart', 'value' => $items], 409);
     check(count(api('seller')['sellerNotifications']) > 0, 'report, suspension, seller notification');
     api('seller', 'reports', ['action' => 'markAllRead']);
     api('admin', 'reports', ['adminAction' => 'Aktifkan Kembali'] + $action);
     check(in_array($first, array_column(api('buyer')['products'], 'id'), true), 'store reactivation');
+    $restock['value']['expectedStock'] = $stock - 0.5;
+    api('seller', 'data', $restock);
+    check($inventory() === [$stock + 0.5, $sold + 0.5], 'seller restock increments once');
 } finally {
     if (is_resource($server)) {
         proc_terminate($server);

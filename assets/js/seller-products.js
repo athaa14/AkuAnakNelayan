@@ -18,10 +18,11 @@ if (sellerReady && sellerShop) {
         const products = Store.draft("products");
         const product = products.find(item => item.id === Number(productId) && item.sellerId === sellerShop.id);
         if (!product) return toast("Produk tidak ditemukan", "alert-circle");
-        product.stock = Number(product.stock || 0) + 1;
+        const expectedStock = Number(product.stock);
+        product.stock = expectedStock + 1;
         product.isAvailable = product.stock > 0;
         product.updatedAt = new Date().toISOString();
-        if (!await Store.set("products", products, [product])) return;
+        if (!await Store.set("products", products, { restockId: product.id, expectedStock })) return;
         toast(`Stok ${escapeHTML(product.name)} ditambah 1 ${escapeHTML(product.stockUnit)}`);
         renderProducts();
     }
@@ -85,7 +86,7 @@ if (sellerReady && sellerShop) {
         if (!product) return toast("Produk tidak ditemukan", "alert-circle");
         product.isPublished = product.isPublished === false;
         product.updatedAt = new Date().toISOString();
-        if (!await Store.set("products", products, [product])) return;
+        if (!await Store.set("products", products, { publishId: product.id, isPublished: product.isPublished })) return;
         toast(product.isPublished ? "Produk ditampilkan di marketplace" : "Produk disembunyikan dari marketplace");
         renderProducts();
     }

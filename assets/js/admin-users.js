@@ -89,7 +89,7 @@ if (adminReady) {
             if (shop) {
                 user.role = "seller";
                 user.sellerId = shop.id;
-                if (!await Store.set("users", users)) return renderUsers();
+                if (!await Store.set("users", users, [{ id: user.id, role: user.role }])) return renderUsers();
                 toast("Role penjual dipulihkan");
                 renderUsers();
                 return;
@@ -105,14 +105,14 @@ if (adminReady) {
         if (nextRole === "buyer") {
             user.role = "buyer";
             user.sellerId = null;
-            if (!await Store.set("users", users)) return renderUsers();
+            if (!await Store.set("users", users, [{ id: user.id, role: user.role }])) return renderUsers();
             toast("Role diubah menjadi buyer; data toko tetap tersimpan");
             renderUsers();
             return;
         }
 
         user.role = "admin";
-        if (!await Store.set("users", users)) return renderUsers();
+        if (!await Store.set("users", users, [{ id: user.id, role: user.role }])) return renderUsers();
         toast("Role diubah menjadi admin");
         renderUsers();
     }
@@ -127,7 +127,7 @@ if (adminReady) {
             return;
         }
         user.isActive = willActivate;
-        if (!await Store.set("users", users)) return renderUsers();
+        if (!await Store.set("users", users, [{ id: user.id, isActive: willActivate }])) return renderUsers();
         toast(willActivate ? "Akun diaktifkan" : "Akun dinonaktifkan");
         renderUsers();
     }
@@ -173,12 +173,12 @@ if (adminReady) {
             isVerified: false,
             description: data.description.trim(),
             image: user.profileImage || "",
-            joinedAt: new Date().toISOString().slice(0, 10)
+            joinedAt: jakartaDateTime().date
         });
         user.role = "seller";
         user.sellerId = sellerId;
         if (!await Store.set("sellers", sellers, [sellers.at(-1)])) return;
-        if (!await Store.set("users", users)) {
+        if (!await Store.set("users", users, [{ id: user.id, role: user.role }])) {
             closeModal();
             renderUsers();
             toast("Toko dibuat, tetapi role belum berubah. Pilih Seller lagi untuk mencoba kembali.", "alert-circle");
