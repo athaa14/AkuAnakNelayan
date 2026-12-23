@@ -26,6 +26,8 @@ if (sellerReady && sellerShop) {
         error.textContent = "Produk tidak ditemukan atau bukan milik toko Anda.";
         form.querySelectorAll("input,select,textarea,button").forEach(control => control.disabled = true);
     } else {
+        const todayWib = jakartaDateTime().date;
+        form.elements.catchDate.max = todayWib;
         form.elements.category.innerHTML = `<option value="">Pilih kategori</option>` + Store.get("categories", DATA.categories).map(category => `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`).join("");
         if (original) {
             document.querySelector("#productFormHeading").textContent = "Ubah produk";
@@ -36,7 +38,6 @@ if (sellerReady && sellerShop) {
             form.elements.stockUnit.value = original.stockUnit || "kg";
             form.elements.freshness.value = original.freshness;
             form.elements.catchDate.value = original.catchDate;
-            form.elements.catchTime.value = original.catchTime;
             form.elements.catchLocation.value = original.catchLocation;
             form.elements.image.required = false;
             imagePreview.src = original.image;
@@ -44,8 +45,8 @@ if (sellerReady && sellerShop) {
             form.elements.description.value = original.description;
             form.elements.isPublished.checked = original.isPublished !== false;
         } else {
-            form.elements.catchDate.value = jakartaDateTime().date;
-            form.elements.catchTime.value = jakartaDateTime().time;
+            const nowWib = jakartaDateTime();
+            form.elements.catchDate.value = nowWib.date;
             form.elements.catchLocation.value = sellerShop.location;
         }
 
@@ -83,9 +84,15 @@ if (sellerReady && sellerShop) {
             const data = new FormData(form);
             const price = Number(data.get("price"));
             const stock = Number(data.get("stock"));
+            const catchDate = String(data.get("catchDate") || "");
 
-            if (!Number.isInteger(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) {
-                error.textContent = "Harga harus lebih dari nol dan stok tidak boleh negatif.";
+            if (!Number.isInteger(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+                error.textContent = "Harga harus lebih dari nol dan stok harus bilangan bulat (tidak boleh negatif).";
+                return;
+            }
+            if (!catchDate || catchDate > todayWib) {
+                error.textContent = "Tanggal tangkapan tidak boleh lebih dari hari ini.";
+                form.elements.catchDate.focus();
                 return;
             }
             const submitButton = form.querySelector('button[type="submit"]');
@@ -117,7 +124,7 @@ if (sellerReady && sellerShop) {
                     stockUnit: String(data.get("stockUnit")) || "kg",
                     freshness: String(data.get("freshness")),
                     catchDate: String(data.get("catchDate")),
-                    catchTime: String(data.get("catchTime")),
+                    catchTime: jakartaDateTime().time,
                     catchLocation: String(data.get("catchLocation")).trim(),
                     description: String(data.get("description")).trim(),
                     image,

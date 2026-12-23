@@ -273,10 +273,11 @@ function saveProduct(PDO $pdo, array $product, array $user): int
     $name = trim((string)($product['name'] ?? ''));
     $category = trim((string)($product['category'] ?? ''));
     $price = filter_var($product['price'] ?? null, FILTER_VALIDATE_INT);
-    $stock = filter_var($product['stock'] ?? null, FILTER_VALIDATE_FLOAT);
+    $stock = filter_var($product['stock'] ?? null, FILTER_VALIDATE_INT);
     $image = trim((string)($product['image'] ?? ''));
     $date = (string)($product['catchDate'] ?? '');
     $time = (string)($product['catchTime'] ?? '');
+    if ($time === '') $time = (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('H:i');
     $stockUnit = (string)($product['stockUnit'] ?? 'kg');
     $freshness = (string)($product['freshness'] ?? 'Segar');
     $catchLocation = trim((string)($product['catchLocation'] ?? ''));
@@ -295,16 +296,19 @@ function saveProduct(PDO $pdo, array $product, array $user): int
             }
         }
     }
+    $todayWib = (new DateTime('now', new DateTimeZone('Asia/Jakarta')))->format('Y-m-d');
     if ($name === '' || strlen($name) > 80 || $price === false || $price < 1 || $stock === false || $stock < 0
         || !in_array($stockUnit, ['kg', 'ton'], true)
         || !in_array($freshness, ['Sangat Segar', 'Segar', 'Perlu Segera Diolah'], true)
         || !$validDate || $validDate->format('Y-m-d') !== $date
         || ($dateErrors !== false && ($dateErrors['warning_count'] || $dateErrors['error_count']))
+        || $date > $todayWib
         || !$validTime || $validTime->format('H:i') !== $time
         || ($timeErrors !== false && ($timeErrors['warning_count'] || $timeErrors['error_count']))
         || $catchLocation === '' || strlen($catchLocation) > 120 || strlen($description) > 600
         || !isValidProductImageReference($image) || strlen($image) > 500 || !$validProofImages) {
-        respond(['error' => 'Data produk tidak valid.'], 422);
+        $message = $date > $todayWib ? 'Tanggal tangkapan tidak boleh lebih dari hari ini.' : 'Data produk tidak valid.';
+        respond(['error' => $message], 422);
     }
     $values = [
         $name, $category, $price, $stock, $stockUnit,
@@ -710,7 +714,8 @@ function persist(PDO $pdo, string $key, mixed $value, array $user): void
             $allowed = match ($role) {
                 'buyer' => $newStatus === 'Dibatalkan' && ($before['status'] === 'Belum Dibayar'
                     || ($before['status'] === 'Dikemas' && $before['payment_method'] === 'COD' && $before['payment_status'] !== 'Dibayar')),
-                'seller' => ($nextStatuses[$before['status']] ?? null) === $newStatus,
+                'seller' => ($nextStatuses[$before['status']] ?? null) === $newStatus
+                    || ($newStatus === 'Dibatalkan' && in_array($before['status'], ['Dikemas', 'Dikirim', 'Dalam Perjalanan'], true)),
                 'admin' => ($newStatus === 'Dibatalkan' && !in_array($before['status'], ['Selesai', 'Dibatalkan'], true))
                     || ($newStatus === 'Dikemas' && $before['status'] === 'Belum Dibayar' && !$before['checkout_id']),
             };

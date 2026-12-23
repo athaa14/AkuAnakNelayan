@@ -23,7 +23,8 @@ if (sellerReady && sellerShop) {
             "Pesanan dikirim": "Pesanan dikirim",
             "Pesanan dalam perjalanan": "Pesanan dalam perjalanan",
             "Pesanan selesai": "Pesanan selesai",
-            "Pesanan dibatalkan": "Pesanan dibatalkan"
+            "Pesanan dibatalkan": "Pesanan dibatalkan",
+            "Dibatalkan": "Pesanan dibatalkan"
         };
 
         function renderDetail() {
@@ -43,18 +44,42 @@ if (sellerReady && sellerShop) {
                 const product = Store.get("products", DATA.products).find(entry => entry.id === item.productId);
                 return `<div class="flex items-center gap-3 py-3 first:pt-0"><img class="h-14 w-14 rounded-lg object-cover" src="${escapeHTML(product?.image || "")}" alt=""><div class="min-w-0 flex-1"><strong class="block text-sm text-slate-900">${escapeHTML(item.name)}</strong><span class="text-xs text-slate-500">${Number(item.quantity)} × ${formatRupiah(item.price)}</span></div><strong class="shrink-0 text-sm text-slate-900">${formatRupiah(item.subtotal || item.price * item.quantity)}</strong></div>`;
             }).join("");
-            document.querySelector("#sellerOrderHistory").innerHTML = (order.history || []).map(event => `
-                <li class="flex gap-3"><span class="mt-1 h-3 w-3 shrink-0 rounded-full bg-teal-700"></span><div><strong class="block text-sm text-slate-800">${escapeHTML(historyLabels[event.status] || event.status)}</strong><time class="mt-1 block text-xs text-slate-500">${formatDate(event.time)}</time></div></li>
-            `).join("") || `<li class="text-sm text-slate-500">Riwayat status belum tersedia.</li>`;
+            const history = order.history || [];
+            document.querySelector("#sellerOrderHistory").innerHTML = history.length ? history.map((event, index) => {
+                const label = historyLabels[event.status] || event.status;
+                const cancelled = /dibatalkan/i.test(String(event.status || label));
+                const isLast = index === history.length - 1;
+                const stateClass = cancelled ? "is-cancelled" : "is-done";
+                const currentClass = isLast && !cancelled ? " is-current" : "";
+                return `
+                <li class="tracking-step ${stateClass}${currentClass}">
+                    <span class="tracking-marker">${icon(cancelled ? "x" : "check", 13)}</span>
+                    <div class="min-w-0 pt-0.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <strong class="text-sm font-bold ${cancelled ? "text-rose-700" : "text-slate-900"}">${escapeHTML(label)}</strong>
+                            ${isLast && !cancelled ? `<span class="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-bold text-teal-700">Status terbaru</span>` : ""}
+                        </div>
+                        <time class="mt-1 block text-xs text-slate-500">${formatDateTime(event.time)}</time>
+                    </div>
+                </li>`;
+            }).join("") : `<li class="text-sm text-slate-500">Riwayat status belum tersedia.</li>`;
 
             const actions = document.querySelector("#sellerOrderActions");
+            const canAdvance = sellerCanAdvance(order);
+            const canCancel = ["Dikemas", "Dikirim", "Dalam Perjalanan"].includes(order.status);
             if (order.status === "Belum Dibayar") {
                 actions.innerHTML = `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Pesanan belum dibayar. Pesanan dapat diproses setelah pembayaran dikonfirmasi.</p>`;
-            } else if (sellerCanAdvance(order)) {
+            } else if (canAdvance || canCancel) {
                 const codNote = order.paymentMethod === "COD" && order.paymentStatus !== "Dibayar"
                     ? `<p class="rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900">Tagihan COD dibayar pembeli kepada kurir saat pesanan diterima.</p>`
                     : "";
-                actions.innerHTML = `${codNote}<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`;
+                const advanceButton = canAdvance
+                    ? `<button id="advanceSellerOrder" class="rounded-lg bg-teal-700 px-4 py-3 text-sm font-bold text-white hover:bg-teal-800">Tandai ${nextStatus[order.status]}</button>`
+                    : "";
+                const cancelButton = canCancel
+                    ? `<button id="cancelSellerOrder" class="rounded-lg border border-rose-200 px-4 py-3 text-sm font-bold text-rose-700 hover:bg-rose-50">Batalkan Pesanan</button>`
+                    : "";
+                actions.innerHTML = `${codNote}<div class="flex flex-wrap gap-3">${advanceButton}${cancelButton}</div>`;
             } else if (order.status === "Selesai") {
                 actions.innerHTML = `<p class="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Pesanan selesai.</p>`;
             } else {
@@ -62,6 +87,8 @@ if (sellerReady && sellerShop) {
             }
             // Click advances the generated action button by one order stage.
             document.querySelector("#advanceSellerOrder")?.addEventListener("click", advanceStatus);
+            document.querySelector("#cancelSellerOrder")?.addEventListener("click", cancelOrder);
+            if (window.lucide) lucide.createIcons();
         }
 
         async function advanceStatus(event) {
@@ -81,6 +108,23 @@ if (sellerReady && sellerShop) {
             if (await Store.saveOrder(updated)) {
                 order = updated;
                 toast("Status pesanan diperbarui");
+            }
+            renderDetail();
+        }
+
+        async function cancelOrder(event) {
+            if (!["Dikemas", "Dikirim", "Dalam Perjalanan"].includes(order.status)) return;
+            if (!window.confirm("Batalkan pesanan ini? Status akan berubah menjadi Dibatalkan.")) return;
+            const updated = {
+                ...order,
+                status: "Dibatalkan",
+                paymentStatus: "Dibatalkan",
+                history: [...(order.history || []), { status: "Pesanan dibatalkan", time: new Date().toISOString() }]
+            };
+            event.currentTarget.disabled = true;
+            if (await Store.saveOrder(updated)) {
+                order = updated;
+                toast("Pesanan dibatalkan");
             }
             renderDetail();
         }

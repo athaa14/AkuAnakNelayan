@@ -15,7 +15,7 @@
                 <label class="text-xs font-bold text-slate-600 sm:col-span-2">Nama produk<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="name" required maxlength="80"></label>
                 <label class="text-xs font-bold text-slate-600">Kategori<select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="category" required><option value="">Pilih kategori</option><option>Ikan</option><option>Udang</option><option>Cumi-cumi</option><option>Kepiting</option><option>Kerang</option><option>Hasil Laut Lainnya</option></select></label>
                 <label class="text-xs font-bold text-slate-600">Harga per satuan stok (Rp)<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="price" type="number" min="1" step="1" required></label>
-                <label class="text-xs font-bold text-slate-600">Stok<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="stock" type="number" min="0" step="0.1" required></label>
+                <label class="text-xs font-bold text-slate-600">Stok<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="stock" type="number" min="0" step="1" inputmode="numeric" required></label>
                 <label class="text-xs font-bold text-slate-600">Satuan
                     <select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="stockUnit" required>
                         <option value="kg">Kilogram (kg)</option>
@@ -23,8 +23,7 @@
                     </select>
                 </label>
                 <label class="text-xs font-bold text-slate-600">Status kesegaran<select class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal" name="freshness" required><option>Sangat Segar</option><option>Segar</option><option>Perlu Segera Diolah</option></select></label>
-                <label class="text-xs font-bold text-slate-600">Tanggal tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchDate" type="date" required></label>
-                <label class="text-xs font-bold text-slate-600">Waktu tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchTime" type="time" required></label>
+                <label class="text-xs font-bold text-slate-600">Tanggal tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchDate" type="date" required max=""></label>
                 <label class="text-xs font-bold text-slate-600 sm:col-span-2">Lokasi tangkapan<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" name="catchLocation" placeholder="Contoh: Perairan Pangandaran" required></label>
                 <label class="text-xs font-bold text-slate-600 sm:col-span-2">Foto utama<input class="mt-1.5 min-h-11 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" name="image" type="file" accept="image/jpeg,image/png,image/webp" required><span class="mt-1 block font-normal text-slate-400">Format JPG, PNG, atau WebP, maksimal 5 MB.</span></label>
                 <img id="productImagePreview" class="hidden max-h-56 w-full rounded-xl object-cover sm:col-span-2" alt="Pratinjau foto produk">
