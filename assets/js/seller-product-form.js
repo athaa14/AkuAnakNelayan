@@ -87,8 +87,8 @@ if (sellerReady && sellerShop) {
             const stock = Number(data.get("stock"));
             const catchDate = String(data.get("catchDate") || "");
 
-            if (!Number.isInteger(price) || price <= 0 || !Number.isFinite(stock) || stock < 0) {
-                error.textContent = "Harga harus lebih dari nol dan stok tidak boleh negatif.";
+            if (!Number.isInteger(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+                error.textContent = "Harga harus lebih dari nol dan stok harus bilangan bulat (tidak boleh negatif).";
                 return;
             }
             if (!catchDate || catchDate > todayWib) {

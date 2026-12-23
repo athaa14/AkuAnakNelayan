@@ -273,7 +273,7 @@ function saveProduct(PDO $pdo, array $product, array $user): void
     $name = trim((string)($product['name'] ?? ''));
     $category = trim((string)($product['category'] ?? ''));
     $price = filter_var($product['price'] ?? null, FILTER_VALIDATE_INT);
-    $stock = filter_var($product['stock'] ?? null, FILTER_VALIDATE_FLOAT);
+    $stock = filter_var($product['stock'] ?? null, FILTER_VALIDATE_INT);
     $image = trim((string)($product['image'] ?? ''));
     $date = (string)($product['catchDate'] ?? '');
     $time = (string)($product['catchTime'] ?? '');
